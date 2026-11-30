@@ -22,8 +22,12 @@
 
 .EXAMPLE
     ./07-Preparar-Formas.ps1
+    ./07-Preparar-Formas.ps1 -Sobrescribir     # rehace la hoja aunque ya exista (se pierde lo revisado)
 #>
+param([switch] $Sobrescribir)
 $ErrorActionPreference = 'Stop'
+$csvDestino = Join-Path $PSScriptRoot '..rchivosormas-articulos.csv'
+if ((Test-Path $csvDestino) -and -not $Sobrescribir) { throw "Ya existe $csvDestino (puede estar revisada a mano). Para rehacerla: -Sobrescribir" }
 . "$PSScriptRoot\Conectar.ps1"
 
 $es = [Globalization.CultureInfo]::GetCultureInfo('es-ES')

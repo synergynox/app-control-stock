@@ -35,7 +35,7 @@ Las fases se describen en [plan-lanzamiento.md](plan-lanzamiento.md).
 
 | ID | Tarea | Responsable | Depende de | Bloquea | Estado |
 |---|---|---|---|---|---|
-| T-02 | Qué artículos son planchas o macizos (Jumec, torno, chapero), con su forma y medidas. Hoja preparada (30/11/2026) con `scripts/07-Preparar-Formas.ps1`: 429 artículos, 321 completos y 108 por revisar; se carga con `08-Cargar-Formas.ps1`. Revisar también los datos de [estructura-tablas.md](estructura-tablas.md#valores-en-uso-21112026): LUGAR mezcla ubicaciones con estados (`descatalogado`, `CANCELADO`) y el 73 % está vacío; MEDIDA repite unidades (`kg`/`kgs`, `m`/`MTS`…); GRUPO tiene `CONSUMIBLE HABITUAL` y `CONSUMIBLES HABITUAL` | Desarrollo + Negocio | | | ⬜ |
+| T-02 | Qué artículos son planchas o macizos (Jumec, torno, chapero), con su forma y medidas. **Hecho (30/11/2026):** material, forma y medidas cargados en 400 artículos con `scripts/08-Cargar-Formas.ps1` (D-21, D-22). **Falta:** peso específico de metacrilato (4036), PEEK (5013) y vesconite (5007); forma de «CELOTEX diversas medidas» (5022); corregir el concepto de 1240411 («6O MM»). Revisar también los datos de [estructura-tablas.md](estructura-tablas.md#valores-en-uso-21112026): LUGAR mezcla ubicaciones con estados (`descatalogado`, `CANCELADO`) y el 73 % está vacío; MEDIDA repite unidades (`kg`/`kgs`, `m`/`MTS`…); GRUPO tiene `CONSUMIBLE HABITUAL` y `CONSUMIBLES HABITUAL` | Desarrollo + Negocio | | | ⬜ |
 
 ## Fase 3 · Recuento
 

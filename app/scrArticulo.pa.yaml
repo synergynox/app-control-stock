@@ -9,6 +9,8 @@ Screens:
         // umbral de 5.000 de la lista: se ordena después, en galArtMovs. Límite: 2.000 movimientos (0000 y 8110 tienen más).
         Set(varArtPestana, "Compras");
         Reset(cmbArtProveedor);
+        Reset(txtArtM1);
+        Reset(txtArtM2);
         Reset(txtArtKg);
         Reset(txtArtLargo);
         Reset(txtArtAncho);
@@ -150,7 +152,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
-            Height: =If(varArticulo.PesoUnidad > 0, 360, recArtPanel.Height - 96)
+            Height: =If(varArticulo.Rho > 0 && !IsBlank(varArticulo.Forma.Value), 330, recArtPanel.Height - 96)
             Items: |-
               =Filter(
                   Table(
@@ -204,10 +206,86 @@ Screens:
             Height: =32
             Size: =12
             Text: ="Calculadora kg ↔ medida"
-            Visible: =varArticulo.PesoUnidad > 0
+            Visible: =varArticulo.Rho > 0 && !IsBlank(varArticulo.Forma.Value)
             Width: =376
             X: =recArtPanel.X + 12
-            Y: =galArtDatos.Y + galArtDatos.Height + 8
+            Y: =galArtDatos.Y + galArtDatos.Height + 4
+      - lblArtCalcPesoNum:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              =// Oculta: peso por unidad (kg/m² en CHAPA, kg/m en el resto) con las medidas escritas en la calculadora (D-4, D-21, D-22).
+              // Mismas fórmulas que PesoUnidad en btnStoCargar (scrStock). La usan los resultados de la calculadora.
+              With(
+                  {m1: Value(txtArtM1.Text, "es-ES"), m2: Value(txtArtM2.Text, "es-ES"), r: varArticulo.Rho},
+                  Text(
+                      Coalesce(
+                          Switch(
+                              varArticulo.Forma.Value,
+                              "CHAPA", m1 * r,
+                              "CILINDRO", Pi() / 4 * m1 ^ 2 * r / 1000,
+                              "RECTANGULO", m1 * m2 * r / 1000
+                          ),
+                          0
+                      ),
+                      "0.######", "en-US"
+                  )
+              )
+            Visible: =false
+            Width: =10
+            X: =0
+            Y: =0
+      - lblArtCalcMedidas:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =36
+            Size: =10
+            Text: |-
+              =Switch(varArticulo.Forma.Value, "CHAPA", "Espesor mm", "CILINDRO", "Ø mm", "Lados mm")
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =64
+            X: =recArtPanel.X + 12
+            Y: =lblArtCalcTitulo.Y + 34
+      - txtArtM1:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
+            Default: =If(IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, "#0.##", "es-ES"))
+            Height: =36
+            HintText: =Switch(varArticulo.Forma.Value, "CHAPA", "espesor", "CILINDRO", "diámetro", "lado 1")
+            Tooltip: ="Medida del artículo. En los genéricos (retales, varias medidas) escribe la de la pieza"
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =90
+            X: =recArtPanel.X + 76
+            Y: =lblArtCalcTitulo.Y + 34
+      - txtArtM2:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
+            Default: =If(IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, "#0.##", "es-ES"))
+            Height: =36
+            HintText: ="lado 2"
+            Visible: =lblArtCalcTitulo.Visible && varArticulo.Forma.Value = "RECTANGULO"
+            Width: =80
+            X: =recArtPanel.X + 172
+            Y: =lblArtCalcTitulo.Y + 34
+      - lblArtCalcPeso:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =36
+            Size: =10
+            Text: |-
+              =If(
+                  Value(lblArtCalcPesoNum.Text, "en-US") > 0,
+                  Text(Value(lblArtCalcPesoNum.Text, "en-US"), "#,##0.###", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"),
+                  "Escribe la medida"
+              )
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =130
+            X: =recArtPanel.X + 258
+            Y: =lblArtCalcTitulo.Y + 34
       - lblArtCalcKg:
           Control: Label@2.5.1
           Properties:
@@ -215,10 +293,10 @@ Screens:
             Height: =36
             Size: =10
             Text: ="Kg"
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =60
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =64
             X: =recArtPanel.X + 12
-            Y: =lblArtCalcTitulo.Y + 36
+            Y: =lblArtCalcTitulo.Y + 76
       - txtArtKg:
           Control: Classic/TextInput@2.3.2
           Properties:
@@ -226,10 +304,10 @@ Screens:
             Default: =""
             Height: =36
             HintText: ="kg"
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =100
-            X: =recArtPanel.X + 72
-            Y: =lblArtCalcTitulo.Y + 36
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =90
+            X: =recArtPanel.X + 76
+            Y: =lblArtCalcTitulo.Y + 76
       - lblArtCalcKgRes:
           Control: Label@2.5.1
           Properties:
@@ -238,26 +316,28 @@ Screens:
             Height: =36
             Size: =11
             Text: |-
-              =If(
-                  IsBlank(txtArtKg.Text), "",
-                  "= " & Text(Value(txtArtKg.Text, "es-ES") / varArticulo.PesoUnidad, "#,##0.00", "es-ES") &
-                  If(varArticulo.Forma.Value = "CHAPA", " m²", " m")
+              =With(
+                  {p: Value(lblArtCalcPesoNum.Text, "en-US")},
+                  If(
+                      IsBlank(txtArtKg.Text) || p <= 0, "",
+                      "= " & Text(Value(txtArtKg.Text, "es-ES") / p, "#,##0.00", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " m²", " m")
+                  )
               )
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =200
-            X: =recArtPanel.X + 184
-            Y: =lblArtCalcTitulo.Y + 36
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =210
+            X: =recArtPanel.X + 178
+            Y: =lblArtCalcTitulo.Y + 76
       - lblArtCalcLargo:
           Control: Label@2.5.1
           Properties:
             Color: =nfColorTextoSuave
             Height: =36
             Size: =10
-            Text: ="Medida"
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =60
+            Text: ="Pieza (m)"
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =64
             X: =recArtPanel.X + 12
-            Y: =lblArtCalcTitulo.Y + 80
+            Y: =lblArtCalcTitulo.Y + 118
       - txtArtLargo:
           Control: Classic/TextInput@2.3.2
           Properties:
@@ -265,10 +345,10 @@ Screens:
             Default: =""
             Height: =36
             HintText: ="largo m"
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =100
-            X: =recArtPanel.X + 72
-            Y: =lblArtCalcTitulo.Y + 80
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =90
+            X: =recArtPanel.X + 76
+            Y: =lblArtCalcTitulo.Y + 118
       - txtArtAncho:
           Control: Classic/TextInput@2.3.2
           Properties:
@@ -276,10 +356,10 @@ Screens:
             Default: =""
             Height: =36
             HintText: ="ancho m"
-            Visible: =varArticulo.PesoUnidad > 0 && varArticulo.Forma.Value = "CHAPA"
+            Visible: =lblArtCalcTitulo.Visible && varArticulo.Forma.Value = "CHAPA"
             Width: =80
-            X: =recArtPanel.X + 180
-            Y: =lblArtCalcTitulo.Y + 80
+            X: =recArtPanel.X + 172
+            Y: =lblArtCalcTitulo.Y + 118
       - lblArtCalcLargoRes:
           Control: Label@2.5.1
           Properties:
@@ -288,19 +368,20 @@ Screens:
             Height: =36
             Size: =11
             Text: |-
-              =If(
-                  IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "CHAPA" && IsBlank(txtArtAncho.Text)), "",
-                  "= " & Text(
-                      Value(txtArtLargo.Text, "es-ES") *
-                      If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES"), 1) *
-                      varArticulo.PesoUnidad,
-                      "#,##0.00", "es-ES"
-                  ) & " kg"
+              =With(
+                  {p: Value(lblArtCalcPesoNum.Text, "en-US")},
+                  If(
+                      p <= 0 || IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "CHAPA" && IsBlank(txtArtAncho.Text)), "",
+                      "= " & Text(
+                          Value(txtArtLargo.Text, "es-ES") * If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES"), 1) * p,
+                          "#,##0.00", "es-ES"
+                      ) & " kg"
+                  )
               )
-            Visible: =varArticulo.PesoUnidad > 0
-            Width: =120
-            X: =recArtPanel.X + 268
-            Y: =lblArtCalcTitulo.Y + 80
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =130
+            X: =recArtPanel.X + 258
+            Y: =lblArtCalcTitulo.Y + 118
       - btnArtCompras:
           Control: Classic/Button@2.2.0
           Properties:

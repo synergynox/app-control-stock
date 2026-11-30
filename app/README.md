@@ -6,7 +6,7 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 |---|---|---|
 | `App.Formulas.fx` / `App.Formulas.es.fx` | Fórmulas con nombre: colores, `nfEsAdmin` (permisos, D-5), valores fijos (`nfIdStockSynergy`, Jobs `1111` y `6969`, margen 40 %) y `nfLugaresOcultos`. La versión `.es` la genera `Generar-Formulas.ps1`, que también cambia el punto decimal por coma | 1 |
 | `scrStock.pa.yaml` | Inicio (CU-01): carga los artículos en `colArticulos` (4 bloques por el primer carácter del código, una vez por sesión), con stock, aviso, valor y equivalencia kg ↔ medida (D-4). Filtros por concepto o código, lugar y grupo, «Solo con aviso» y «Ver descatalogados». Resumen por lugar; clic en un lugar filtra la lista | 1 |
-| `scrArticulo.pa.yaml` | Ficha (CU-02): stock, datos, calculadora kg ↔ medida, pestañas Compras (sin STOCK synergy, filtro por proveedor) y Salidas, y botón «Recalcular» (flujo `StockRecalcular`). Lee los movimientos en `colArtMovs` (los 2.000 más recientes). Alta y edición: fase 2 | 1 y 2 |
+| `scrArticulo.pa.yaml` | Ficha (CU-02): stock, datos, calculadora kg ↔ medida (con la medida del artículo o, en los genéricos, la que se escriba, D-22), pestañas Compras (sin STOCK synergy, filtro por proveedor) y Salidas, y botón «Recalcular» (flujo `StockRecalcular`). Lee los movimientos en `colArtMovs` (los 2.000 más recientes). Alta y edición: fase 2 | 1 y 2 |
 | `scrBuscar.pa.yaml` | Movimientos por proveedor o por Job | 1 |
 | `scrEntrada.pa.yaml` | Albarán o factura con varias filas | 2 |
 | `scrSalida.pa.yaml` | Salida desde el stock | 2 |

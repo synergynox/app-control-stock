@@ -6,8 +6,10 @@
 
 .DESCRIPTION
     Cada fila de la hoja (es-ES, separada por «;») con CODIGO, Material, Forma, Medida1 y Medida2:
-      - Se carga si tiene Material (de MATERIALES), Forma (CHAPA, CILINDRO o RECTANGULO) y Medida1 > 0,
-        y además Medida2 > 0 si es RECTANGULO. En CHAPA y CILINDRO, Medida2 se deja vacía.
+      - Se carga si tiene Material (de MATERIALES) y Forma (CHAPA, CILINDRO o RECTANGULO), con
+        Medida1 > 0 (y Medida2 > 0 si es RECTANGULO). En CHAPA y CILINDRO, Medida2 se deja vacía.
+      - Con Medida1 vacía es un artículo genérico (retales, «macizo inox redondo»): se cargan material
+        y forma, y la medida se escribe en la calculadora de la app (D-22).
       - Si Material, Forma y Medidas están las cuatro vacías, la fila se ignora (no borra nada).
       - Si está a medias, no se carga y sale en la lista de «incompletas».
     La columna Revisar no se lee: es solo para quien revisa.
@@ -75,8 +77,10 @@ foreach ($f in $hoja) {
     $err = [Collections.Generic.List[string]]::new()
     if (-not $mat) { $err.Add('falta material') } elseif (-not $matId.ContainsKey($mat.ToLower())) { $err.Add("material «$mat» no está en $ListaMat") }
     if (-not $forma) { $err.Add('falta forma') } elseif ($forma -notin $Formas) { $err.Add("forma «$forma» no válida") }
-    if ($null -eq $m1 -or [double]::IsNaN($m1) -or $m1 -le 0) { $err.Add('Medida1 no válida') }
-    if ($forma -eq 'RECTANGULO' -and ($null -eq $m2 -or [double]::IsNaN($m2) -or $m2 -le 0)) { $err.Add('Medida2 no válida') }
+    # Medida1 vacía = artículo genérico (retales, «macizo inox redondo»…): la medida se escribe en la app.
+    if ($null -ne $m1 -and ([double]::IsNaN($m1) -or $m1 -le 0)) { $err.Add('Medida1 no válida') }
+    if ($forma -eq 'RECTANGULO' -and $null -ne $m1 -and ($null -eq $m2 -or [double]::IsNaN($m2) -or $m2 -le 0)) { $err.Add('Medida2 no válida') }
+    if ($null -eq $m1) { $m2 = $null }
     if ($err.Count) { $incompletas.Add([pscustomobject]@{ CODIGO = $codigo; Motivo = $err -join '; ' }); continue }
     if (-not $artDestino.ContainsKey($codigo)) { $noEsta++; continue }
 
