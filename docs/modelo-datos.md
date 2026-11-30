@@ -32,14 +32,14 @@ Se añaden; no se toca ninguna columna existente. Las crea `scripts/03-Columnas-
 | Espesor / Ø / lado (mm) | `Medida1` | Number | Administración | Espesor de la chapa, diámetro del cilindro o primer lado del rectángulo |
 | Ancho (mm) | `Medida2` | Number | Administración | Segundo lado del rectángulo. En chapa y cilindro no se usa |
 
-Cargados el 30/11/2026 con `scripts/08-Cargar-Formas.ps1`: 400 artículos (374 con medidas y 26 genéricos sin medidas, D-22).
+Cargados el 30/11/2026 con `scripts/08-Cargar-Formas.ps1`: 404 artículos (374 con medidas y 30 genéricos sin medidas, D-22). Gomas, hexagonales y pletina de retales (25) quedan sin forma.
 
 ## Lista nueva MATERIALES
 
 | Visible | Interno | Tipo | Ejemplo |
 |---|---|---|---|
 | Título | `Title` | Text | `Inox`, `Hierro`, `Alu`, `Latón`, `Bronce B12`… |
-| Peso específico | `PesoEspecifico` | Number (3 decimales) | kg/dm³ (= g/cm³). Cargados el 30/11/2026 con la tabla de negocio: Delrin 1,42 · Inox 8,0 · Titanio 4,51 · Alu 2,7 · Hierro 7,874 · Bronce B12 8,8 · Duplex 7,8 · Super duplex 7,8 · CuNi 8,9 · Bronce B7 8,7 · Bronce aluminio 7,7 · Nitronic 50 7,88 · Inconel 8,19 · Latón 8,46 · Naval "A" 7,85 · Cobre 8,96 · Plomo 11,34 · Contrachapado madera 0,6 · Contrachapado poplar 0,44 · Celotex 0,032 · Intumex 1,0 · Nylon 1,14 · Nilatron 1,6 · PVC 1,4 · Teflon PTFE 2,2 |
+| Peso específico | `PesoEspecifico` | Number (3 decimales) | kg/dm³ (= g/cm³). Cargados el 30/11/2026 con la tabla de negocio: Delrin 1,42 · Inox 8,0 · Titanio 4,51 · Alu 2,7 · Hierro 7,874 · Bronce B12 8,8 · Duplex 7,8 · Super duplex 7,8 · CuNi 8,9 · Bronce B7 8,7 · Bronce aluminio 7,7 · Nitronic 50 7,88 · Inconel 8,19 · Latón 8,46 · Naval "A" 7,85 · Cobre 8,96 · Plomo 11,34 · Contrachapado madera 0,6 · Contrachapado poplar 0,44 · Celotex 0,032 · Intumex 1,0 · Nylon 1,14 · Nilatron 1,6 · PVC 1,4 · Teflon PTFE 2,2 · Metacrilato 1,19 · PEEK 1,3 · Vesconite 1,3 |
 
 ## Lista nueva ADMIN ALMACEN
 
