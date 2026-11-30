@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-    Columnas nuevas de ARTICULOS ALMACEN y listas nuevas MATERIALES y ADMIN ALMACEN (T-12).
+    Columnas nuevas de ARTICULOS ALMACEN y listas nuevas MATERIALES y ADMIN ALMACEN.
 
 .DESCRIPTION
     Con -Destino Prueba (por defecto) trabaja sobre copias de prueba:

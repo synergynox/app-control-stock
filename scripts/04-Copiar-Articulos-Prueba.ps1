@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     Copia artículos de muestra de ARTICULOS ALMACEN a ARTICULOS ALMACEN PRUEBA y calcula su stock
-    y último precio esperados, para probar los flujos StockTotales (T-12, V-0.1, V-0.2).
+    y último precio esperados, para probar los flujos StockTotales (V-0.1, V-0.2).
 
 .DESCRIPTION
     Lee (solo lectura) ARTICULOS ALMACEN y todas las filas de ENTRADAS ALMACEN, y elige unos 20
