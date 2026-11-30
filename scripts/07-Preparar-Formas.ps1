@@ -26,7 +26,7 @@
 #>
 param([switch] $Sobrescribir)
 $ErrorActionPreference = 'Stop'
-$csvDestino = Join-Path $PSScriptRoot '..rchivosormas-articulos.csv'
+$csvDestino = Join-Path $PSScriptRoot '..' 'archivos' 'formas-articulos.csv'
 if ((Test-Path $csvDestino) -and -not $Sobrescribir) { throw "Ya existe $csvDestino (puede estar revisada a mano). Para rehacerla: -Sobrescribir" }
 . "$PSScriptRoot\Conectar.ps1"
 
