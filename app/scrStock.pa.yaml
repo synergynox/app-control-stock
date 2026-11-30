@@ -133,6 +133,21 @@ Screens:
             Width: =140
             X: =Parent.Width - 164
             Y: =12
+      - btnStoBuscarMovs:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Navigate(scrBuscar)
+            PressedFill: =nfColorOscuro
+            Text: ="Buscar movimientos"
+            Tooltip: ="Movimientos de un proveedor en un rango de fechas, o material imputado a un Job"
+            Width: =190
+            X: =Parent.Width - 366
+            Y: =12
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
           Properties:

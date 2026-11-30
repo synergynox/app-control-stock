@@ -1,13 +1,13 @@
 # App Control Stock (Power Apps)
 
-Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock` y `scrArticulo` (consulta).
+Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo` (consulta) y `scrBuscar`.
 
 | Fichero | Qué es | Fase |
 |---|---|---|
 | `App.Formulas.fx` / `App.Formulas.es.fx` | Fórmulas con nombre: colores, `nfEsAdmin` (permisos, D-5), valores fijos (`nfIdStockSynergy`, Jobs `1111` y `6969`, margen 40 %) y `nfLugaresOcultos`. La versión `.es` la genera `Generar-Formulas.ps1`, que también cambia el punto decimal por coma | 1 |
 | `scrStock.pa.yaml` | Inicio (CU-01): carga los artículos en `colArticulos` (4 bloques por el primer carácter del código, una vez por sesión), con stock, aviso, valor y equivalencia kg ↔ medida (D-4). Filtros por concepto o código, lugar y grupo, «Solo con aviso» y «Ver descatalogados». Resumen por lugar; clic en un lugar filtra la lista | 1 |
 | `scrArticulo.pa.yaml` | Ficha (CU-02): stock, datos, calculadora kg ↔ medida (con la medida del artículo o, en los genéricos, la que se escriba, D-22), pestañas Compras (sin STOCK synergy, filtro por proveedor) y Salidas, y botón «Recalcular» (flujo `StockRecalcular`). Lee los movimientos en `colArtMovs` (los 2.000 más recientes). Alta y edición: fase 2 | 1 y 2 |
-| `scrBuscar.pa.yaml` | Movimientos por proveedor o por Job | 1 |
+| `scrBuscar.pa.yaml` | Buscar movimientos (CU-07): por proveedor en un rango de fechas (sin STOCK synergy, que supera el umbral de SharePoint) o por Job (material con coste y venta). Lee en `colBusMovs`; se entra con «Buscar movimientos» de `scrStock` | 1 |
 | `scrEntrada.pa.yaml` | Albarán o factura con varias filas | 2 |
 | `scrSalida.pa.yaml` | Salida desde el stock | 2 |
 | `scrAlbaranes.pa.yaml` | Asignar el nº de factura | 2 |
@@ -31,6 +31,8 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 | `colArticulos` | `scrStock`, botón Recargar (al entrar, si está vacía) | Todos los artículos con las columnas de ARTICULOS ALMACEN que usa la app, más `Lugar`, `Grupo`, `Stock`, `Rho`, `Aviso` (0, 1 naranja, 2 rojo), `Valor`, `Oculto`, `PesoUnidad` y `Equivalencia`. La usan también `scrArticulo` y las pantallas de entrada y salida |
 | `colMateriales` | Igual | MATERIALES: `ID`, `Title`, `PesoEspecifico` |
 | `colArtMovs` | `scrArticulo`, al entrar y tras «Recalcular» | Movimientos del artículo (filtro por `CODIGO.Value`, delegable). Sin orden en la consulta, porque ordenar en ENTRADAS ALMACEN supera el umbral de 5.000: `galArtMovs` ordena por fecha. Máximo 2.000 movimientos; si hay más, avisa |
+| `colProveedores` | `scrBuscar`, al entrar (una vez por sesión) | PROVEEDORES: `ID` y `NOMBRE_x0020_O_x0020_RAZ_x00d3_N` (855) |
+| `colBusMovs` | `scrBuscar`, botón Buscar | Movimientos del proveedor (con rango de fechas) o del Job. Máximo 2.000; si hay más, avisa |
 
 Si un bloque de carga llega a 2.000 artículos, la app avisa: hay que partir ese bloque en `btnStoCargar`.
 

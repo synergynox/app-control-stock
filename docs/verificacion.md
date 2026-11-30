@@ -22,7 +22,7 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-1.8 | Ficha de un artículo genérico (`5005` macizo inox 316 redondo): escribir Ø 50 mm y 15,71 kg | La calculadora da 15,71 kg/m y 1,00 m (D-22) |
 | V-1.4 | Historial de un artículo, filtrado por proveedor | Solo compras de ese proveedor, sin STOCK synergy |
 | V-1.5 | Entrar con una cuenta que no está en ADMIN ALMACEN | No hay botones de alta, entrada, salida, albaranes ni regularizar |
-| V-1.6 | Buscar por el Job 6969 y por un proveedor con muchas filas | Salen todas las filas del rango de fechas, sin aviso de delegación |
+| V-1.6 | Buscar por el Job 6969 y por Astilleros de Mallorca (más de 3.000 filas) en los últimos 3 meses | Salen todas las filas, sin aviso de delegación ni de umbral. STOCK synergy no está en la lista de proveedores |
 | V-1.7 | En la copia de prueba, cambiar a mano `StockActual` de un artículo y pulsar «Recalcular» en su ficha | Vuelve al valor correcto y `FechaStock` es la de ese momento |
 
 ## Fase 2 · Introducción

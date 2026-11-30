@@ -1,0 +1,440 @@
+Screens:
+  scrBuscar:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// PROVEEDORES (855) cabe en una colección; se carga una vez por sesión
+        If(
+            IsEmpty(colProveedores),
+            ClearCollect(colProveedores, Sort(ShowColumns(PROVEEDORES, ID, NOMBRE_x0020_O_x0020_RAZ_x00d3_N), NOMBRE_x0020_O_x0020_RAZ_x00d3_N))
+        );
+        If(IsBlank(varBusModo), Set(varBusModo, "Proveedor"))
+    Children:
+      - recBusBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnBusVolver:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Navigate(scrStock)
+            PressedFill: =nfColorOscuro
+            Text: ="< Volver"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblBusTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Buscar movimientos"
+            Width: =400
+            X: =164
+      - btnBusModoProveedor:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varBusModo = "Proveedor", nfColorOscuro, nfColorBorde)
+            Color: =If(varBusModo = "Proveedor", nfBlanco, nfColorOscuro)
+            Fill: =If(varBusModo = "Proveedor", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varBusModo = "Proveedor", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varBusModo = "Proveedor", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: |-
+              =Set(varBusModo, "Proveedor");
+              Clear(colBusMovs)
+            PressedFill: =nfColorClaro
+            Text: ="Por proveedor"
+            Width: =150
+            X: =24
+            Y: =80
+      - btnBusModoJob:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varBusModo = "Job", nfColorOscuro, nfColorBorde)
+            Color: =If(varBusModo = "Job", nfBlanco, nfColorOscuro)
+            Fill: =If(varBusModo = "Job", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varBusModo = "Job", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varBusModo = "Job", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: |-
+              =Set(varBusModo, "Job");
+              Clear(colBusMovs)
+            PressedFill: =nfColorClaro
+            Text: ="Por Job"
+            Width: =150
+            X: =186
+            Y: =80
+      - cmbBusProveedor:
+          Control: Classic/ComboBox@2.4.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DisplayFields: =["NOMBRE_x0020_O_x0020_RAZ_x00d3_N"]
+            Height: =40
+            InputTextPlaceholder: ="Proveedor (escribe para buscar)"
+            IsSearchable: =true
+            Items: |-
+              =// Sin STOCK synergy: tiene más de 13.000 filas y SharePoint rechaza la consulta (umbral de 5.000).
+              // Sus filas son las salidas desde el stock: se ven por Job o en la ficha del artículo.
+              Filter(colProveedores, ID <> nfIdStockSynergy)
+            SearchFields: =["NOMBRE_x0020_O_x0020_RAZ_x00d3_N"]
+            SelectMultiple: =false
+            Visible: =varBusModo = "Proveedor"
+            Width: =340
+            X: =360
+            Y: =80
+      - lblBusDesde:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Desde"
+            Visible: =varBusModo = "Proveedor"
+            Width: =50
+            X: =712
+            Y: =80
+      - dteBusDesde:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =DateAdd(Today(), -3, TimeUnit.Months)
+            Height: =40
+            Visible: =varBusModo = "Proveedor"
+            Width: =150
+            X: =766
+            Y: =80
+      - lblBusHasta:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Hasta"
+            Visible: =varBusModo = "Proveedor"
+            Width: =50
+            X: =920
+            Y: =80
+      - dteBusHasta:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =Today()
+            Height: =40
+            Visible: =varBusModo = "Proveedor"
+            Width: =150
+            X: =974
+            Y: =80
+      - txtBusJob:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="Job (por ejemplo 6969 o E2302)"
+            OnChange: =Clear(colBusMovs)
+            Visible: =varBusModo = "Job"
+            Width: =220
+            X: =360
+            Y: =80
+      - lblBusJobInfo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varBusJob), nfColorTextoSuave, varBusJob.ESTADO0 <> "ABIERTO", nfColorAviso, nfColorTexto)
+            Height: =40
+            Size: =10
+            Text: |-
+              =If(
+                  IsBlank(varBusJob), "",
+                  varBusJob.QW & "  ·  " & varBusJob.Descripci_x00f3_n & "  ·  " & varBusJob.ESTADO0
+              )
+            Tooltip: =Self.Text
+            Visible: =varBusModo = "Job"
+            Width: =Parent.Width - 592 - 184
+            X: =592
+            Y: =80
+      - btnBusBuscar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            DisplayMode: |-
+              =If(
+                  varBusBuscando ||
+                  (varBusModo = "Proveedor" && IsBlank(cmbBusProveedor.Selected)) ||
+                  (varBusModo = "Job" && IsBlank(Trim(txtBusJob.Text))),
+                  DisplayMode.Disabled, DisplayMode.Edit
+              )
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Consultas delegables (CU-07): filtro por el valor del lookup PROVEEDOR o PROYECTO (indexados), sin ordenar en la
+              // consulta (ordenar ENTRADAS ALMACEN supera el umbral de 5.000); el orden lo pone galBusMovs.
+              // Por proveedor, con rango de fechas: Astilleros tiene más de 3.000 filas y sin fechas pasaría del límite de 2.000.
+              // Por Job, todas las filas del Job (6969 tiene unas 1.800 a 30/11/2026).
+              Set(varBusBuscando, true);
+              If(
+                  varBusModo = "Proveedor",
+                  ClearCollect(
+                      colBusMovs,
+                      Filter(
+                          'ENTRADAS ALMACEN',
+                          PROVEEDOR.Value = cmbBusProveedor.Selected.NOMBRE_x0020_O_x0020_RAZ_x00d3_N,
+                          FECHA >= dteBusDesde.SelectedDate,
+                          FECHA <= dteBusHasta.SelectedDate
+                      )
+                  ),
+                  Set(varBusJob, LookUp(PROYECTOS, Job_x0020_ = Trim(txtBusJob.Text)));
+                  ClearCollect(colBusMovs, Filter('ENTRADAS ALMACEN', PROYECTO.Value = Trim(txtBusJob.Text)))
+              );
+              Set(varBusBuscando, false);
+              If(
+                  varBusModo = "Job" && IsBlank(varBusJob),
+                  Notify("No existe el Job " & Trim(txtBusJob.Text), NotificationType.Warning)
+              )
+            PressedFill: =nfColorOscuro
+            Text: =If(varBusBuscando, "Buscando…", "Buscar")
+            Width: =140
+            X: =Parent.Width - 164
+            Y: =80
+      - lblBusCabFecha:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Fecha"
+            Width: =84
+            X: =galBusMovs.X + 12
+            Y: =132
+      - lblBusCabArticulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Artículo"
+            Width: =galBusMovs.TemplateWidth - 820
+            X: =galBusMovs.X + 100
+            Y: =132
+      - lblBusCabOtro:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: =If(varBusModo = "Proveedor", "Albarán / factura  ·  Job", "Proveedor  ·  trabajador")
+            Width: =220
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 712
+            Y: =132
+      - lblBusCabCantidad:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: =If(varBusModo = "Proveedor", "Entrada / salida", "Cantidad")
+            Width: =110
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 484
+            Y: =132
+      - lblBusCabNeto:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Precio neto"
+            Width: =110
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 366
+            Y: =132
+      - lblBusCabCoste:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Coste"
+            Width: =110
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 248
+            Y: =132
+      - lblBusCabVenta:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Venta"
+            Visible: =varBusModo = "Job"
+            Width: =110
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 130
+            Y: =132
+      - galBusMovs:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 160 - 48
+            Items: |-
+              =// Neto = PRECIO × (1 − DESCUENTO). Coste: por proveedor, de lo comprado (entrada); por Job, de lo que salió al Job.
+              // Venta = coste × (1 + MARGEN). Material de un Job: solo filas con salida, como App Taller (CANTIDADSALIDA > 0).
+              SortByColumns(
+                  AddColumns(
+                      If(varBusModo = "Job", Filter(colBusMovs, CANTIDADSALIDA > 0), colBusMovs),
+                      Neto, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)),
+                      Coste, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) *
+                          If(varBusModo = "Job", Coalesce(CANTIDADSALIDA, 0), Coalesce(CANTIDAD, 0)),
+                      Venta, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) * Coalesce(CANTIDADSALIDA, 0) * (1 + Coalesce(Campo1, 0)),
+                      Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
+                  ),
+                  "FECHA", SortOrder.Descending,
+                  "ID", SortOrder.Descending
+              )
+            TemplatePadding: =0
+            TemplateSize: =44
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =160
+          Children:
+            - lblBusFilaFecha:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =Text(ThisItem.FECHA, "dd/mm/yyyy")
+                  Width: =84
+                  X: =12
+            - lblBusFilaArticulo:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =ThisItem.CODIGO.Value & Char(10) & ThisItem.Concepto
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth - 820
+                  X: =100
+            - lblBusFilaOtro:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTextoSuave
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =If(
+                        varBusModo = "Proveedor",
+                        Coalesce(ThisItem.ALBARAN, "—") & " / " & Coalesce(ThisItem.N_x00ba_FACTURA, "sin factura") &
+                            Char(10) & If(IsBlank(ThisItem.PROYECTO.Value), "almacén", "Job " & ThisItem.PROYECTO.Value),
+                        ThisItem.PROVEEDOR.Value & Char(10) & Coalesce(ThisItem.TRABAJADOR.Value, "")
+                    )
+                  Tooltip: =Self.Text
+                  Width: =220
+                  X: =Parent.TemplateWidth - 712
+            - lblBusFilaCantidad:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: |-
+                    =If(
+                        varBusModo = "Proveedor",
+                        Text(Coalesce(ThisItem.CANTIDAD, 0), "#,##0.###", "es-ES") & " / " & Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), "#,##0.###", "es-ES"),
+                        Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), "#,##0.###", "es-ES")
+                    )
+                  Width: =110
+                  X: =Parent.TemplateWidth - 484
+            - lblBusFilaNeto:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTextoSuave
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =Text(ThisItem.Neto, "#,##0.00## €", "es-ES")
+                  Width: =110
+                  X: =Parent.TemplateWidth - 366
+            - lblBusFilaCoste:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =Text(ThisItem.Coste, "#,##0.00 €", "es-ES")
+                  Width: =110
+                  X: =Parent.TemplateWidth - 248
+            - lblBusFilaVenta:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =Text(ThisItem.Venta, "#,##0.00 €", "es-ES")
+                  Visible: =varBusModo = "Job"
+                  Width: =110
+                  X: =Parent.TemplateWidth - 130
+            - recBusFilaSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblBusTotal:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =12
+            Text: |-
+              =Text(CountRows(galBusMovs.AllItems), "#,##0", "es-ES") & " filas  ·  Coste " &
+              Text(Sum(galBusMovs.AllItems, Coste), "#,##0.00 €", "es-ES") &
+              If(varBusModo = "Job", "  ·  Venta " & Text(Sum(galBusMovs.AllItems, Venta), "#,##0.00 €", "es-ES"), "")
+            Width: =700
+            X: =24
+            Y: =Parent.Height - 44
+      - lblBusAvisoLimite:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorAviso
+            Height: =40
+            Size: =10
+            Text: |-
+              =If(
+                  CountRows(colBusMovs) >= 2000,
+                  "Más de 2.000 filas (pueden faltar algunas). Acorta el rango de fechas.",
+                  "Por proveedor no está STOCK synergy (más de 13.000 filas): sus salidas se ven por Job o en la ficha del artículo."
+              )
+            Width: =Parent.Width - 748
+            X: =724
+            Y: =Parent.Height - 44
