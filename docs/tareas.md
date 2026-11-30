@@ -35,7 +35,7 @@ Las fases se describen en [plan-lanzamiento.md](plan-lanzamiento.md).
 
 | ID | Tarea | Responsable | Depende de | Bloquea | Estado |
 |---|---|---|---|---|---|
-| T-02 | Qué artículos son planchas o macizos (Jumec, torno, chapero), con su forma y medidas. Revisar también los datos de [estructura-tablas.md](estructura-tablas.md#valores-en-uso-21112026): LUGAR mezcla ubicaciones con estados (`descatalogado`, `CANCELADO`) y el 73 % está vacío; MEDIDA repite unidades (`kg`/`kgs`, `m`/`MTS`…); GRUPO tiene `CONSUMIBLE HABITUAL` y `CONSUMIBLES HABITUAL` | Desarrollo + Negocio | | | ⬜ |
+| T-02 | Qué artículos son planchas o macizos (Jumec, torno, chapero), con su forma y medidas. Hoja preparada (30/11/2026) con `scripts/07-Preparar-Formas.ps1`: 429 artículos, 321 completos y 108 por revisar; se carga con `08-Cargar-Formas.ps1`. Revisar también los datos de [estructura-tablas.md](estructura-tablas.md#valores-en-uso-21112026): LUGAR mezcla ubicaciones con estados (`descatalogado`, `CANCELADO`) y el 73 % está vacío; MEDIDA repite unidades (`kg`/`kgs`, `m`/`MTS`…); GRUPO tiene `CONSUMIBLE HABITUAL` y `CONSUMIBLES HABITUAL` | Desarrollo + Negocio | | | ⬜ |
 
 ## Fase 3 · Recuento
 
