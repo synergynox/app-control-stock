@@ -92,7 +92,7 @@ Screens:
               //   Lugar, Grupo: LUGAR es Campo1 y GRUPO es LUGAR (nombres internos cruzados)
               //   Stock: StockActual (vacío = 0). Aviso (D-1, D-20): 2 = stock < 0 (rojo), 1 = stock <= StockMinimo (naranja), 0 = sin aviso (gris si stock = 0)
               //   Valor: stock positivo × último precio. Oculto: LUGAR descatalogado o CANCELADO
-              //   PesoUnidad (D-4): kg/m² (plancha) o kg/m (resto), con el peso específico de MATERIALES. 0 si no es plancha ni macizo
+              //   PesoUnidad (D-4, D-21): kg/m² (CHAPA) o kg/m (CILINDRO, RECTANGULO), con el peso específico de MATERIALES. 0 si no tiene forma
               ClearCollect(
                   colArticulos,
                   AddColumns(
@@ -110,19 +110,16 @@ Screens:
                           PesoUnidad, Coalesce(
                               Switch(
                                   Forma.Value,
-                                  "PLANCHA", Medida1 * Rho,
-                                  "REDONDO", Pi() / 4 * Medida1 ^ 2 * Rho / 1000,
-                                  "CUADRADO", Medida1 ^ 2 * Rho / 1000,
-                                  "PLETINA", Medida1 * Medida2 * Rho / 1000,
-                                  "HEXAGONAL", 0.866 * Medida1 ^ 2 * Rho / 1000,
-                                  "TUBO", Pi() * (Medida1 - Medida2) * Medida2 * Rho / 1000
+                                  "CHAPA", Medida1 * Rho,
+                                  "CILINDRO", Pi() / 4 * Medida1 ^ 2 * Rho / 1000,
+                                  "RECTANGULO", Medida1 * Medida2 * Rho / 1000
                               ),
                               0
                           )
                       ),
                       Equivalencia, If(
                           PesoUnidad > 0,
-                          "≈ " & Text(Stock / PesoUnidad, "#,##0.00", "es-ES") & If(Forma.Value = "PLANCHA", " m²", " m"),
+                          "≈ " & Text(Stock / PesoUnidad, "#,##0.00", "es-ES") & If(Forma.Value = "CHAPA", " m²", " m"),
                           ""
                       )
                   )

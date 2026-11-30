@@ -27,17 +27,17 @@ Se añaden; no se toca ninguna columna existente. Las crea `scripts/03-Columnas-
 | Último proveedor | `UltimoProveedor` | Text (255) | Flujo | Proveedor de esa compra |
 | Fecha stock | `FechaStock` | DateTime | Flujo | Cuándo se recalculó |
 | Stock mínimo | `StockMinimo` | Number | Administración | Umbral del aviso (D-1). Vacío = sin aviso de mínimo |
-| Material | `Material` | Lookup → MATERIALES | Administración | Solo planchas y macizos |
-| Forma | `Forma` | Choice | Administración | `PLANCHA`, `REDONDO`, `CUADRADO`, `PLETINA`, `HEXAGONAL`, `TUBO` (T-02) |
-| Espesor / Ø (mm) | `Medida1` | Number | Administración | Espesor de la plancha o pletina, diámetro del redondo o del tubo, lado del cuadrado o entre caras del hexágono |
-| Ancho / pared (mm) | `Medida2` | Number | Administración | Ancho de la pletina o pared del tubo |
+| Material | `Material` | Lookup → MATERIALES | Administración | Solo chapas y macizos |
+| Forma | `Forma` | Choice | Administración | `CHAPA`, `CILINDRO`, `RECTANGULO` o vacía (D-21). Vacía = no se convierte kg ↔ medida |
+| Espesor / Ø / lado (mm) | `Medida1` | Number | Administración | Espesor de la chapa, diámetro del cilindro o primer lado del rectángulo |
+| Ancho (mm) | `Medida2` | Number | Administración | Segundo lado del rectángulo. En chapa y cilindro no se usa |
 
 ## Lista nueva MATERIALES
 
 | Visible | Interno | Tipo | Ejemplo |
 |---|---|---|---|
-| Título | `Title` | Text | `HIERRO`, `INOX 316`, `ALUMINIO`, `LATÓN`, `BRONCE` |
-| Peso específico | `PesoEspecifico` | Number (3 decimales) | kg/dm³: hierro 7,85; inox 7,95; aluminio 2,70 (los valores definitivos los da negocio, T-04) |
+| Título | `Title` | Text | `Inox`, `Hierro`, `Alu`, `Latón`, `Bronce B12`… |
+| Peso específico | `PesoEspecifico` | Number (3 decimales) | kg/dm³ (= g/cm³). Cargados el 30/11/2026 con la tabla de negocio: Delrin 1,42 · Inox 8,0 · Titanio 4,51 · Alu 2,7 · Hierro 7,874 · Bronce B12 8,8 · Duplex 7,8 · Super duplex 7,8 · CuNi 8,9 · Bronce B7 8,7 · Bronce aluminio 7,7 · Nitronic 50 7,88 · Inconel 8,19 · Latón 8,46 · Naval "A" 7,85 |
 
 ## Lista nueva ADMIN ALMACEN
 
@@ -101,26 +101,23 @@ Stock agotado   = StockActual (después del movimiento) <= 0              (D-1)
 Stock bajo      = StockMinimo no vacío y StockActual <= StockMinimo      (D-1)
 ```
 
-### Kilos ↔ medida (D-4)
+### Kilos ↔ medida (D-4, D-21)
 
 `ρ` = `MATERIALES.PesoEspecifico` en kg/dm³. Las medidas `Medida1` y `Medida2` van en mm.
 
 | Forma | Peso por unidad de medida | Unidad |
 |---|---|---|
-| PLANCHA | `Medida1 × ρ` | kg/m² |
-| REDONDO | `π/4 × Medida1² × ρ / 1000` | kg/m |
-| CUADRADO | `Medida1² × ρ / 1000` | kg/m |
-| PLETINA | `Medida1 × Medida2 × ρ / 1000` | kg/m |
-| HEXAGONAL | `0,866 × Medida1² × ρ / 1000` | kg/m |
-| TUBO | `π × (Medida1 − Medida2) × Medida2 × ρ / 1000` | kg/m |
+| CHAPA | `Medida1 × ρ` | kg/m² |
+| CILINDRO | `π/4 × Medida1² × ρ / 1000` | kg/m |
+| RECTANGULO | `Medida1 × Medida2 × ρ / 1000` | kg/m |
 
 ```
 Medida equivalente del stock = StockActual (kg) / peso por unidad   → m² o metros
-Kg de una salida por medida  = largo (m) × ancho (m) × peso por m²  (plancha)
+Kg de una salida por medida  = largo (m) × ancho (m) × peso por m²  (chapa)
                              = largo (m) × peso por m               (resto)
 ```
 
-Ejemplo: plancha de hierro de 5 mm → 5 × 7,85 = 39,25 kg/m². Un trozo de 1 × 0,5 m pesa 19,6 kg.
+Ejemplos: chapa de hierro de 5 mm → 5 × 7,874 = 39,37 kg/m², y un trozo de 1 × 0,5 m pesa 19,69 kg. Cilindro de inox de Ø50 → π/4 × 50² × 8,0 / 1000 = 15,71 kg/m.
 
 ## Rendimiento y delegación
 

@@ -79,7 +79,7 @@ Screens:
                               Valor: Max(s, 0) * Coalesce(r.UltimoPrecio, 0),
                               Equivalencia: If(
                                   varArticulo.PesoUnidad > 0,
-                                  "≈ " & Text(s / varArticulo.PesoUnidad, "#,##0.00", "es-ES") & If(varArticulo.Forma.Value = "PLANCHA", " m²", " m"),
+                                  "≈ " & Text(s / varArticulo.PesoUnidad, "#,##0.00", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " m²", " m"),
                                   ""
                               )
                           }
@@ -164,10 +164,10 @@ Screens:
                       {k: "Valor del stock", v: Text(varArticulo.Valor, "#,##0.00 €", "es-ES"), ver: true},
                       {k: "Material", v: LookUp(colMateriales, ID = varArticulo.Material.Id, Title), ver: !IsBlank(varArticulo.Material.Id)},
                       {k: "Forma", v: varArticulo.Forma.Value, ver: !IsBlank(varArticulo.Forma.Value)},
-                      {k: If(varArticulo.Forma.Value = "PLANCHA" || varArticulo.Forma.Value = "PLETINA", "Espesor", If(varArticulo.Forma.Value = "CUADRADO", "Lado", If(varArticulo.Forma.Value = "HEXAGONAL", "Entre caras", "Diámetro"))),
+                      {k: Switch(varArticulo.Forma.Value, "CHAPA", "Espesor", "CILINDRO", "Diámetro", "Lado"),
                           v: Text(varArticulo.Medida1, "#,##0.##", "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida1)},
-                      {k: If(varArticulo.Forma.Value = "TUBO", "Pared", "Ancho"), v: Text(varArticulo.Medida2, "#,##0.##", "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida2)},
-                      {k: "Peso", v: Text(varArticulo.PesoUnidad, "#,##0.###", "es-ES") & If(varArticulo.Forma.Value = "PLANCHA", " kg/m²", " kg/m"), ver: varArticulo.PesoUnidad > 0}
+                      {k: "Ancho", v: Text(varArticulo.Medida2, "#,##0.##", "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida2)},
+                      {k: "Peso", v: Text(varArticulo.PesoUnidad, "#,##0.###", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"), ver: varArticulo.PesoUnidad > 0}
                   ),
                   ver
               )
@@ -241,7 +241,7 @@ Screens:
               =If(
                   IsBlank(txtArtKg.Text), "",
                   "= " & Text(Value(txtArtKg.Text, "es-ES") / varArticulo.PesoUnidad, "#,##0.00", "es-ES") &
-                  If(varArticulo.Forma.Value = "PLANCHA", " m²", " m")
+                  If(varArticulo.Forma.Value = "CHAPA", " m²", " m")
               )
             Visible: =varArticulo.PesoUnidad > 0
             Width: =200
@@ -276,7 +276,7 @@ Screens:
             Default: =""
             Height: =36
             HintText: ="ancho m"
-            Visible: =varArticulo.PesoUnidad > 0 && varArticulo.Forma.Value = "PLANCHA"
+            Visible: =varArticulo.PesoUnidad > 0 && varArticulo.Forma.Value = "CHAPA"
             Width: =80
             X: =recArtPanel.X + 180
             Y: =lblArtCalcTitulo.Y + 80
@@ -289,10 +289,10 @@ Screens:
             Size: =11
             Text: |-
               =If(
-                  IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "PLANCHA" && IsBlank(txtArtAncho.Text)), "",
+                  IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "CHAPA" && IsBlank(txtArtAncho.Text)), "",
                   "= " & Text(
                       Value(txtArtLargo.Text, "es-ES") *
-                      If(varArticulo.Forma.Value = "PLANCHA", Value(txtArtAncho.Text, "es-ES"), 1) *
+                      If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES"), 1) *
                       varArticulo.PesoUnidad,
                       "#,##0.00", "es-ES"
                   ) & " kg"

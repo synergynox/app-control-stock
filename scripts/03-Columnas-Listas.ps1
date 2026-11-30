@@ -18,7 +18,7 @@
     MATERIALES: Title + PesoEspecifico. ADMIN ALMACEN: Title (correo, en minúsculas).
 
     Lo que ya existe no se toca, así que se puede volver a lanzar. Sin -Confirmar solo muestra
-    lo que haría. Las listas nuevas se crean vacías: los pesos (T-04) y los correos los
+    lo que haría. Las listas nuevas se crean vacías: los pesos y los correos los
     rellena negocio a mano; los correos no van al repositorio.
 
 .EXAMPLE
@@ -119,11 +119,11 @@ if ($lMat) {
 } else {
     Write-Host "    + Material («Material», lookup → $nomMateriales) (simulación)" -ForegroundColor Yellow
 }
-$formas = 'PLANCHA', 'REDONDO', 'CUADRADO', 'PLETINA', 'HEXAGONAL', 'TUBO'
+$formas = 'CHAPA', 'CILINDRO', 'RECTANGULO'   # D-21
 $choices = '<CHOICES>' + (($formas | ForEach-Object { "<CHOICE>$_</CHOICE>" }) -join '') + '</CHOICES>'
 Add-Campo $lArt (Campo Choice Forma @{ Format = 'Dropdown'; FillInChoice = 'FALSE' } $choices) 'Forma'
-Add-Campo $lArt (Campo Number Medida1 @{ Decimals = '2'; Min = '0' }) 'Espesor / Ø (mm)'
-Add-Campo $lArt (Campo Number Medida2 @{ Decimals = '2'; Min = '0' }) 'Ancho / pared (mm)'
+Add-Campo $lArt (Campo Number Medida1 @{ Decimals = '2'; Min = '0' }) 'Espesor / Ø / lado (mm)'
+Add-Campo $lArt (Campo Number Medida2 @{ Decimals = '2'; Min = '0' }) 'Ancho (mm)'
 
 # --- Fin --------------------------------------------------------------------------------------
 $param = if ($Destino -eq 'Real') { ' -Destino Real' } else { '' }
