@@ -145,8 +145,8 @@ Screens:
             PressedFill: =nfColorOscuro
             Text: ="Buscar movimientos"
             Tooltip: ="Movimientos de un proveedor en un rango de fechas, o material imputado a un Job"
-            Width: =190
-            X: =Parent.Width - 366
+            Width: =220
+            X: =Parent.Width - 396
             Y: =12
       - btnStoNuevo:
           Control: Classic/Button@2.2.0
@@ -164,7 +164,7 @@ Screens:
             Text: ="+ Nuevo artículo"
             Visible: =nfEsAdmin
             Width: =190
-            X: =Parent.Width - 568
+            X: =Parent.Width - 598
             Y: =12
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
