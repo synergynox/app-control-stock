@@ -1,6 +1,6 @@
 # App Control Stock (Power Apps)
 
-Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar` y `scrArticuloEdit`.
+Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar`, `scrArticuloEdit` y `scrEntrada`.
 
 | Fichero | Qué es | Fase |
 |---|---|---|
@@ -9,7 +9,7 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 | `scrArticulo.pa.yaml` | Ficha (CU-02): stock, datos, calculadora kg ↔ medida (con la medida del artículo o, en los genéricos, la que se escriba, D-22), pestañas Compras (sin STOCK synergy, filtro por proveedor) y Salidas, y botón «Recalcular» (flujo `StockRecalcular`). Lee los movimientos en `colArtMovs` (los 2.000 más recientes). Alta y edición: fase 2 | 1 y 2 |
 | `scrBuscar.pa.yaml` | Buscar movimientos (CU-07): por proveedor en un rango de fechas (sin STOCK synergy, que supera el umbral de SharePoint) o por Job (material con coste y venta). Lee en `colBusMovs`; se entra con «Buscar movimientos» de `scrStock` | 1 |
 | `scrArticuloEdit.pa.yaml` | Alta y edición de artículos (CU-03), solo administración: código nuevo comprobado en SharePoint y que no se cambia (D-3), concepto, medida, lugar y grupo con sugerencias de los valores existentes, stock mínimo, material, forma y medidas (D-21, D-22). Se entra con «+ Nuevo artículo» (`scrStock`) o «Editar» (`scrArticulo`) | 2 |
-| `scrEntrada.pa.yaml` | Albarán o factura con varias filas | 2 |
+| `scrEntrada.pa.yaml` | Entrada (CU-04), solo administración: cabecera (fecha, proveedor sin STOCK synergy, albarán y/o factura) y líneas en `colEntLineas` (artículo, cantidad, precio con el último propuesto, dto., margen 40 %, destino almacén o Job con trabajador). Job no ABIERTO: aviso y confirmación (D-6). Guarda una fila por línea; el stock lo recalcula el flujo. Se entra con «+ Entrada» de `scrStock` | 2 |
 | `scrSalida.pa.yaml` | Salida desde el stock | 2 |
 | `scrAlbaranes.pa.yaml` | Asignar el nº de factura | 2 |
 | `scrRecuento.pa.yaml` | PDF y regularización | 3 |

@@ -273,7 +273,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             BorderColor: =nfColorBorde
-            Default: =If(varEdNuevo || IsBlank(varArticulo.StockMinimo), "", Text(varArticulo.StockMinimo, "#0.###", "es-ES"))
+            Default: =If(varEdNuevo || IsBlank(varArticulo.StockMinimo), "", Text(varArticulo.StockMinimo, If(Mod(varArticulo.StockMinimo, 1) = 0, "#0", "#0.###"), "es-ES"))
             Height: =40
             HintText: ="vacío = sin aviso"
             Tooltip: ="Avisa en naranja cuando el stock llega a este valor o baja de él (D-1)"
@@ -452,7 +452,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             BorderColor: =nfColorBorde
-            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, "#0.##", "es-ES"))
+            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, If(Mod(varArticulo.Medida1, 1) = 0, "#0", "#0.##"), "es-ES"))
             Height: =40
             HintText: ="vacío = genérico"
             Tooltip: ="Déjalo vacío si el artículo agrupa piezas de varias medidas (retales). La medida se escribe en la calculadora (D-22)"
@@ -475,7 +475,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             BorderColor: =nfColorBorde
-            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, "#0.##", "es-ES"))
+            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, If(Mod(varArticulo.Medida2, 1) = 0, "#0", "#0.##"), "es-ES"))
             Height: =40
             Visible: =varEdForma = "RECTANGULO"
             Width: =110
@@ -587,5 +587,5 @@ Screens:
                     Reset(txtEdMaterial)
                   PaddingLeft: =10
                   Size: =11
-                  Text: =ThisItem.Title & "  (" & Text(ThisItem.PesoEspecifico, "#0.###", "es-ES") & ")"
+                  Text: =ThisItem.Title & "  (" & Text(ThisItem.PesoEspecifico, If(Mod(ThisItem.PesoEspecifico, 1) = 0, "#0", "#0.###"), "es-ES") & ")"
                   Width: =Parent.TemplateWidth

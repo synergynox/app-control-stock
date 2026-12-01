@@ -373,8 +373,8 @@ Screens:
                   Text: |-
                     =If(
                         varBusModo = "Proveedor",
-                        Text(Coalesce(ThisItem.CANTIDAD, 0), "#,##0.###", "es-ES") & " / " & Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), "#,##0.###", "es-ES"),
-                        Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), "#,##0.###", "es-ES")
+                        Text(Coalesce(ThisItem.CANTIDAD, 0), If(Mod(Coalesce(ThisItem.CANTIDAD, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " / " & Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES"),
+                        Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES")
                     )
                   Width: =110
                   X: =Parent.TemplateWidth - 484

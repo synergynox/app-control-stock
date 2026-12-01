@@ -1,0 +1,854 @@
+Screens:
+  scrEntrada:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Entrada de material: albarán o factura con varias líneas (CU-04). Solo administración.
+        If(IsBlank(varEntDestino), Set(varEntDestino, "Almacén"));
+        If(IsBlank(varEntNum), Set(varEntNum, 0))
+    Children:
+      - recEntBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnEntVolver:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =If(
+                  IsEmpty(colEntLineas),
+                  Navigate(scrStock),
+                  Notify("Hay líneas sin guardar. Guárdalas o quítalas antes de salir.", NotificationType.Warning)
+              )
+            PressedFill: =nfColorOscuro
+            Text: ="< Volver"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblEntTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Entrada de material (albarán o factura)"
+            Width: =600
+            X: =164
+      - btnEntGuardar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varEntGuardando || IsEmpty(colEntLineas), DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Una fila de ENTRADAS ALMACEN por línea (docs/modelo-datos.md, «Qué escribe la app»):
+              //   Almacén: solo CANTIDAD. Job: CANTIDAD = CANTIDADSALIDA, con PROYECTO y TRABAJADOR (D-13).
+              //   DESCUENTO y MARGEN (Campo1) en tanto por uno. El stock lo recalcula el flujo StockTotales en un minuto.
+              If(
+                  IsBlank(varEntProveedor),
+                  Notify("Elige el proveedor", NotificationType.Error),
+                  IsBlank(Trim(txtEntAlbaran.Text)) && IsBlank(Trim(txtEntFactura.Text)),
+                  Notify("Escribe el nº de albarán o el de factura", NotificationType.Error),
+                  IsBlank(dteEntFecha.SelectedDate),
+                  Notify("Elige la fecha", NotificationType.Error),
+                  Set(varEntGuardando, true);
+                  ForAll(
+                      colEntLineas As l,
+                      Patch(
+                          'ENTRADAS ALMACEN',
+                          Defaults('ENTRADAS ALMACEN'),
+                          {
+                              FECHA: dteEntFecha.SelectedDate,
+                              CODIGO: {Id: l.ArtId, Value: l.Codigo},
+                              CANTIDAD: l.Cantidad,
+                              CANTIDADSALIDA: If(l.EsJob, l.Cantidad, Blank()),
+                              PRECIO: l.Precio,
+                              DESCUENTO: l.Dto,
+                              Campo1: l.Margen,
+                              ALBARAN: If(IsBlank(Trim(txtEntAlbaran.Text)), Blank(), Trim(txtEntAlbaran.Text)),
+                              N_x00ba_FACTURA: If(IsBlank(Trim(txtEntFactura.Text)), Blank(), Trim(txtEntFactura.Text)),
+                              PROVEEDOR: {Id: varEntProveedor.Id, Value: varEntProveedor.Value},
+                              PROYECTO: If(l.EsJob, {Id: l.JobId, Value: l.Job}, Blank()),
+                              TRABAJADOR: If(IsBlank(l.TrabId), Blank(), {Id: l.TrabId, Value: l.Trabajador}),
+                              EXTRADESCRIPCION: If(IsBlank(l.Extra), Blank(), l.Extra)
+                          }
+                      )
+                  );
+                  Set(varEntGuardando, false);
+                  If(
+                      IsEmpty(Errors('ENTRADAS ALMACEN')),
+                      Notify(
+                          CountRows(colEntLineas) & " líneas guardadas. El stock se actualiza en un minuto (pulsa Recargar en el stock).",
+                          NotificationType.Success
+                      );
+                      Clear(colEntLineas);
+                      Reset(txtEntAlbaran);
+                      Reset(txtEntFactura),
+                      Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error)
+                  )
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varEntGuardando, "Guardando…", "Guardar " & CountRows(colEntLineas) & " líneas")
+            Width: =220
+            X: =Parent.Width - 244
+            Y: =12
+      - lblEntFecha:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Fecha *"
+            Width: =150
+            X: =24
+            Y: =72
+      - dteEntFecha:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =Today()
+            Height: =40
+            Width: =160
+            X: =24
+            Y: =92
+      - lblEntProveedor:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varEntProveedor), nfColorTextoSuave, nfColorOscuro)
+            FontWeight: =If(IsBlank(varEntProveedor), FontWeight.Normal, FontWeight.Semibold)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(IsBlank(varEntProveedor), "Proveedor *", "Proveedor: " & varEntProveedor.Value)
+            Width: =320
+            X: =200
+            Y: =72
+      - txtEntProveedor:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varEntProveedor), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varEntProveedor.Value, "")
+            Height: =40
+            HintText: ="Escribe parte del nombre"
+            OnChange: =Set(varEntProveedor, Blank())
+            Width: =320
+            X: =200
+            Y: =92
+      - lblEntAlbaran:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Nº albarán"
+            Width: =160
+            X: =536
+            Y: =72
+      - txtEntAlbaran:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            Width: =170
+            X: =536
+            Y: =92
+      - lblEntFactura:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Nº factura"
+            Width: =160
+            X: =722
+            Y: =72
+      - txtEntFactura:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            Width: =170
+            X: =722
+            Y: =92
+      - lblEntCabNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Albarán, factura o los dos. Si la factura llega después, se asigna en «Albaranes pendientes»."
+            Width: =Parent.Width - 908 - 24
+            X: =908
+            Y: =92
+      - recEntLinea:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =132
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =144
+      - lblEntArticulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varEntArticulo), nfColorTextoSuave, nfColorOscuro)
+            FontWeight: =If(IsBlank(varEntArticulo), FontWeight.Normal, FontWeight.Semibold)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(
+                  IsBlank(varEntArticulo), "Artículo * (código o concepto)",
+                  varEntArticulo.CODIGO & "  ·  " & varEntArticulo.MEDIDA & "  ·  stock " &
+                  Text(varEntArticulo.Stock, If(Mod(varEntArticulo.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES")
+              )
+            Width: =320
+            X: =36
+            Y: =152
+      - txtEntArticulo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varEntArticulo), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varEntArticulo.CONCEPTO, "")
+            DelayOutput: =true
+            Height: =40
+            HintText: ="Código o parte del concepto"
+            OnChange: =Set(varEntArticulo, Blank())
+            Width: =320
+            X: =36
+            Y: =172
+      - lblEntCantidad:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: =If(IsBlank(varEntArticulo), "Cantidad *", "Cantidad (" & varEntArticulo.MEDIDA & ") *")
+            Width: =100
+            X: =368
+            Y: =152
+      - txtEntCantidad:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            Width: =100
+            X: =368
+            Y: =172
+      - lblEntPrecio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Precio unitario *"
+            Width: =110
+            X: =480
+            Y: =152
+      - txtEntPrecio:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(IsBlank(varEntArticulo.UltimoPrecio), "", Text(varEntArticulo.UltimoPrecio, "#0.00##", "es-ES"))
+            Height: =40
+            Tooltip: ="Propone el último precio neto; escribe el del albarán o la factura"
+            Width: =110
+            X: =480
+            Y: =172
+      - lblEntDto:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Dto. %"
+            Width: =70
+            X: =602
+            Y: =152
+      - txtEntDto:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="0"
+            Width: =70
+            X: =602
+            Y: =172
+      - lblEntMargen:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Margen %"
+            Width: =70
+            X: =684
+            Y: =152
+      - txtEntMargen:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Text(nfMargen * 100)
+            Height: =40
+            Width: =70
+            X: =684
+            Y: =172
+      - lblEntDestino:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Destino"
+            Width: =180
+            X: =766
+            Y: =152
+      - btnEntDestinoAlmacen:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varEntDestino = "Almacén", nfColorOscuro, nfColorBorde)
+            Color: =If(varEntDestino = "Almacén", nfBlanco, nfColorOscuro)
+            Fill: =If(varEntDestino = "Almacén", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varEntDestino = "Almacén", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varEntDestino = "Almacén", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEntDestino, "Almacén")
+            PressedFill: =nfColorClaro
+            Text: ="Almacén"
+            Tooltip: |-
+              ="Compra para el almacén: solo entrada, suma al stock"
+            Width: =96
+            X: =766
+            Y: =172
+      - btnEntDestinoJob:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varEntDestino = "Job", nfColorOscuro, nfColorBorde)
+            Color: =If(varEntDestino = "Job", nfBlanco, nfColorOscuro)
+            Fill: =If(varEntDestino = "Job", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varEntDestino = "Job", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varEntDestino = "Job", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEntDestino, "Job")
+            PressedFill: =nfColorClaro
+            Text: ="Job"
+            Tooltip: |-
+              ="Compra directa a un Job: entrada y salida iguales, el stock no cambia (D-13)"
+            Width: =80
+            X: =866
+            Y: =172
+      - lblEntJob:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Job *"
+            Visible: =varEntDestino = "Job"
+            Width: =110
+            X: =958
+            Y: =152
+      - txtEntJob:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            DelayOutput: =true
+            Height: =40
+            Visible: =varEntDestino = "Job"
+            Width: =110
+            X: =958
+            Y: =172
+      - lblEntTrabajador:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varEntTrabajador), nfColorTextoSuave, nfColorOscuro)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(IsBlank(varEntTrabajador), "Trabajador (si se sabe)", "Trabajador: " & varEntTrabajador.Value)
+            Visible: =varEntDestino = "Job"
+            Width: =Parent.Width - 1080 - 36
+            X: =1080
+            Y: =152
+      - txtEntTrabajador:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varEntTrabajador.Value, "")
+            Height: =40
+            HintText: ="Nombre"
+            OnChange: =Set(varEntTrabajador, Blank())
+            Visible: =varEntDestino = "Job"
+            Width: =Parent.Width - 1080 - 36
+            X: =1080
+            Y: =172
+      - lblEntJobInfo:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtEntJob.Text))},
+                  If(IsBlank(j), nfColorError, j.ESTADO0 <> "ABIERTO", nfColorAviso, nfColorTextoSuave)
+              )
+            Height: =24
+            Size: =10
+            Text: |-
+              =// Se consulta mientras se escribe el Job (igualdad sobre Job_x0020_, delegable e indexada)
+              With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtEntJob.Text))},
+                  If(
+                      varEntDestino <> "Job" || IsBlank(Trim(txtEntJob.Text)), "",
+                      IsBlank(j), "No existe el Job " & Trim(txtEntJob.Text),
+                      j.QW & "  ·  " & j.Descripci_x00f3_n & "  ·  " & j.ESTADO0
+                  )
+              )
+            Width: =500
+            X: =958
+            Y: =216
+      - lblEntExtra:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Extra"
+            Width: =40
+            X: =36
+            Y: =224
+      - txtEntExtra:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="Extra descripción (opcional)"
+            Width: =500
+            X: =80
+            Y: =224
+      - btnEntAnadir:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Valida la línea; si el Job no está ABIERTO, pide confirmación (D-6) antes de añadirla.
+              Set(varEntJobInfo, If(varEntDestino = "Job", LookUp(PROYECTOS, Job_x0020_ = Trim(txtEntJob.Text))));
+              With(
+                  {
+                      cant: Value(txtEntCantidad.Text, "es-ES"),
+                      precio: Value(txtEntPrecio.Text, "es-ES"),
+                      dto: Coalesce(Value(txtEntDto.Text, "es-ES"), 0) / 100,
+                      margen: Coalesce(Value(txtEntMargen.Text, "es-ES"), nfMargen * 100) / 100
+                  },
+                  If(
+                      IsBlank(varEntArticulo),
+                      Notify("Elige el artículo de la lista", NotificationType.Error),
+                      IsBlank(cant) || cant <= 0,
+                      Notify("Escribe la cantidad", NotificationType.Error),
+                      IsBlank(precio) || precio < 0,
+                      Notify("Escribe el precio", NotificationType.Error),
+                      dto < 0 || dto >= 1,
+                      Notify("El descuento tiene que estar entre 0 y 99 %", NotificationType.Error),
+                      varEntDestino = "Job" && IsBlank(varEntJobInfo),
+                      Notify("No existe el Job " & Trim(txtEntJob.Text), NotificationType.Error),
+                      Set(varEntNum, varEntNum + 1);
+                      Set(
+                          varEntLineaPend,
+                          {
+                              Num: varEntNum,
+                              ArtId: varEntArticulo.ID,
+                              Codigo: varEntArticulo.CODIGO,
+                              Concepto: varEntArticulo.CONCEPTO,
+                              Medida: varEntArticulo.MEDIDA,
+                              Cantidad: cant,
+                              Precio: precio,
+                              Dto: dto,
+                              Margen: margen,
+                              EsJob: varEntDestino = "Job",
+                              JobId: If(varEntDestino = "Job", varEntJobInfo.ID),
+                              Job: If(varEntDestino = "Job", varEntJobInfo.Job_x0020_),
+                              TrabId: If(varEntDestino = "Job", varEntTrabajador.Id),
+                              Trabajador: If(varEntDestino = "Job", varEntTrabajador.Value),
+                              Extra: Trim(txtEntExtra.Text)
+                          }
+                      );
+                      If(
+                          varEntDestino = "Job" && varEntJobInfo.ESTADO0 <> "ABIERTO",
+                          Set(varEntConfirmar, true),
+                          Collect(colEntLineas, varEntLineaPend);
+                          Set(varEntArticulo, Blank());
+                          Reset(txtEntArticulo);
+                          Reset(txtEntCantidad);
+                          Reset(txtEntPrecio);
+                          Reset(txtEntDto);
+                          Reset(txtEntExtra)
+                      )
+                  )
+              )
+            PressedFill: =nfColorOscuro
+            Text: ="+ Añadir línea"
+            Width: =180
+            X: =Parent.Width - 228
+            Y: =224
+      - lblEntCabArticulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Artículo"
+            Width: =galEntLineas.TemplateWidth - 860
+            X: =galEntLineas.X + 12
+            Y: =284
+      - lblEntCabCantidad:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Cantidad"
+            Width: =100
+            X: =galEntLineas.X + galEntLineas.TemplateWidth - 840
+            Y: =284
+      - lblEntCabPrecio:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Precio / dto. / neto"
+            Width: =150
+            X: =galEntLineas.X + galEntLineas.TemplateWidth - 730
+            Y: =284
+      - lblEntCabImporte:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Importe"
+            Width: =100
+            X: =galEntLineas.X + galEntLineas.TemplateWidth - 570
+            Y: =284
+      - lblEntCabDestino:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Destino  ·  margen  ·  extra"
+            Width: =400
+            X: =galEntLineas.X + galEntLineas.TemplateWidth - 450
+            Y: =284
+      - galEntLineas:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 312 - 52
+            Items: =colEntLineas
+            TemplatePadding: =0
+            TemplateSize: =48
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =312
+          Children:
+            - lblEntFilaArticulo:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =ThisItem.Codigo & Char(10) & ThisItem.Concepto
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth - 860
+                  X: =12
+            - lblEntFilaCantidad:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =Text(ThisItem.Cantidad, If(Mod(ThisItem.Cantidad, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.Medida
+                  Width: =100
+                  X: =Parent.TemplateWidth - 840
+            - lblEntFilaPrecio:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTextoSuave
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =Text(ThisItem.Precio, "#,##0.00## €", "es-ES") &
+                    If(ThisItem.Dto = 0, "", "  −" & Text(ThisItem.Dto * 100, If(Mod(ThisItem.Dto * 100, 1) = 0, "#0", "#0.##"), "es-ES") & " %") &
+                    Char(10) & "neto " & Text(ThisItem.Precio * (1 - ThisItem.Dto), "#,##0.00## €", "es-ES")
+                  Width: =150
+                  X: =Parent.TemplateWidth - 730
+            - lblEntFilaImporte:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =Text(ThisItem.Cantidad * ThisItem.Precio * (1 - ThisItem.Dto), "#,##0.00 €", "es-ES")
+                  Width: =100
+                  X: =Parent.TemplateWidth - 570
+            - lblEntFilaDestino:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.EsJob, nfColorOscuro, nfColorTextoSuave)
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =If(ThisItem.EsJob, "Job " & ThisItem.Job & If(IsBlank(ThisItem.Trabajador), "", " · " & ThisItem.Trabajador), "Almacén") &
+                    "  ·  " & Text(ThisItem.Margen * 100, If(Mod(ThisItem.Margen * 100, 1) = 0, "#0", "#0.##"), "es-ES") & " %" &
+                    If(IsBlank(ThisItem.Extra), "", Char(10) & ThisItem.Extra)
+                  Tooltip: =Self.Text
+                  Width: =400
+                  X: =Parent.TemplateWidth - 450
+            - icoEntFilaQuitar:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =nfColorError
+                  Height: =32
+                  Icon: =Icon.Cancel
+                  OnSelect: =Remove(colEntLineas, ThisItem)
+                  PaddingBottom: =6
+                  PaddingLeft: =6
+                  PaddingRight: =6
+                  PaddingTop: =6
+                  Tooltip: ="Quitar esta línea (todavía no está guardada)"
+                  Width: =32
+                  X: =Parent.TemplateWidth - 44
+                  Y: =8
+            - recEntFilaSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblEntTotal:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =12
+            Text: |-
+              =CountRows(colEntLineas) & " líneas  ·  Total " &
+              Text(Sum(colEntLineas, Cantidad * Precio * (1 - Dto)), "#,##0.00 €", "es-ES") & " (sin IVA)"
+            Width: =600
+            X: =24
+            Y: =Parent.Height - 46
+      - galEntProveedores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Proveedores del lookup PROVEEDOR (Choices); STOCK synergy no es un proveedor de compra (D-13)
+              FirstN(
+                  Sort(
+                      Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy, Lower(Trim(txtEntProveedor.Text)) in Lower(Value)),
+                      Value
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =IsBlank(varEntProveedor) && Len(Trim(txtEntProveedor.Text)) >= 2
+            Width: =320
+            X: =200
+            Y: =134
+          Children:
+            - lblEntProveedorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEntProveedor, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtEntProveedor)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - galEntArticulos:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 36 + 2
+            Items: |-
+              =// Artículos de colArticulos (cargada en scrStock), sin los descatalogados ni cancelados
+              FirstN(
+                  Sort(
+                      Filter(
+                          colArticulos,
+                          !Oculto,
+                          StartsWith(CODIGO, Trim(txtEntArticulo.Text)) || Lower(Trim(txtEntArticulo.Text)) in Lower(CONCEPTO)
+                      ),
+                      CONCEPTO
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =36
+            Visible: =IsBlank(varEntArticulo) && Len(Trim(txtEntArticulo.Text)) >= 2
+            Width: =520
+            X: =36
+            Y: =214
+          Children:
+            - lblEntArticuloSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEntArticulo, ThisItem);
+                    Reset(txtEntArticulo);
+                    Reset(txtEntPrecio)
+                  PaddingLeft: =10
+                  Size: =10
+                  Text: =ThisItem.CODIGO & "  ·  " & ThisItem.CONCEPTO & "  (" & ThisItem.MEDIDA & ")"
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth
+      - galEntTrabajadores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Trabajadores del lookup TRABAJADOR (PRECIOS HORAS): solo el nombre, nunca otras columnas
+              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.TRABAJADOR), Lower(Trim(txtEntTrabajador.Text)) in Lower(Value)), Value), 6)
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =varEntDestino = "Job" && IsBlank(varEntTrabajador) && Len(Trim(txtEntTrabajador.Text)) >= 2
+            Width: =Parent.Width - 1080 - 36
+            X: =1080
+            Y: =214
+          Children:
+            - lblEntTrabajadorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEntTrabajador, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtEntTrabajador)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - recEntConfirmarFondo:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =RGBA(0, 0, 0, 0.35)
+            Height: =Parent.Height
+            Visible: =varEntConfirmar
+            Width: =Parent.Width
+      - recEntConfirmar:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorAviso
+            BorderThickness: =2
+            Fill: =nfBlanco
+            Height: =200
+            Visible: =varEntConfirmar
+            Width: =560
+            X: =(Parent.Width - 560) / 2
+            Y: =(Parent.Height - 200) / 2
+      - lblEntConfirmar:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            Height: =110
+            Size: =12
+            Text: |-
+              ="El Job " & varEntLineaPend.Job & " está en estado " & varEntJobInfo.ESTADO0 &
+              ". Revisa si ya está facturado." & Char(10) & Char(10) & "¿Añadir la línea igualmente?"
+            Visible: =varEntConfirmar
+            Width: =520
+            X: =recEntConfirmar.X + 20
+            Y: =recEntConfirmar.Y + 16
+      - btnEntConfirmarNo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Set(varEntConfirmar, false)
+            PressedFill: =nfColorClaro
+            Text: ="No"
+            Visible: =varEntConfirmar
+            Width: =120
+            X: =recEntConfirmar.X + 280
+            Y: =recEntConfirmar.Y + 140
+      - btnEntConfirmarSi:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            Fill: =nfColorAviso
+            Height: =40
+            HoverFill: =ColorFade(nfColorAviso, -15%)
+            OnSelect: |-
+              =Collect(colEntLineas, varEntLineaPend);
+              Set(varEntConfirmar, false);
+              Set(varEntArticulo, Blank());
+              Reset(txtEntArticulo);
+              Reset(txtEntCantidad);
+              Reset(txtEntPrecio);
+              Reset(txtEntDto);
+              Reset(txtEntExtra)
+            PressedFill: =nfColorAviso
+            Text: ="Sí, añadir"
+            Visible: =varEntConfirmar
+            Width: =120
+            X: =recEntConfirmar.X + 416
+            Y: =recEntConfirmar.Y + 140

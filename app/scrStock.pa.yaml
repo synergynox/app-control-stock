@@ -166,6 +166,23 @@ Screens:
             Width: =190
             X: =Parent.Width - 598
             Y: =12
+      - btnStoEntrada:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Navigate(scrEntrada)
+            PressedFill: =nfColorClaro
+            Text: ="+ Entrada"
+            Tooltip: ="Meter un albarán o una factura de proveedor (CU-04)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 752
+            Y: =12
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
           Properties:

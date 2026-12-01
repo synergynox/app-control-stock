@@ -93,7 +93,7 @@ Screens:
               Set(varArtRecalculando, false);
               If(
                   varArtResultado.resultado = "OK",
-                  Notify("Stock recalculado: " & Text(varArticulo.Stock, "#,##0.###", "es-ES") & " " & varArticulo.MEDIDA, NotificationType.Success),
+                  Notify("Stock recalculado: " & Text(varArticulo.Stock, If(Mod(varArticulo.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & varArticulo.MEDIDA, NotificationType.Success),
                   Notify("No se ha podido recalcular: " & Coalesce(varArtResultado.resultado, "sin respuesta del flujo"), NotificationType.Error)
               )
             PressedFill: =nfColorOscuro
@@ -179,16 +179,16 @@ Screens:
                       {k: "Lugar", v: varArticulo.Lugar, ver: true},
                       {k: "Grupo", v: varArticulo.Grupo, ver: true},
                       {k: "Medida", v: varArticulo.MEDIDA, ver: true},
-                      {k: "Stock mínimo", v: If(IsBlank(varArticulo.StockMinimo), "—", Text(varArticulo.StockMinimo, "#,##0.###", "es-ES")), ver: true},
+                      {k: "Stock mínimo", v: If(IsBlank(varArticulo.StockMinimo), "—", Text(varArticulo.StockMinimo, If(Mod(varArticulo.StockMinimo, 1) = 0, "#,##0", "#,##0.###"), "es-ES")), ver: true},
                       {k: "Último precio", v: If(IsBlank(varArticulo.UltimoPrecio), "— (sin compras)", Text(varArticulo.UltimoPrecio, "#,##0.00## €", "es-ES")), ver: true},
                       {k: "Último proveedor", v: varArticulo.UltimoProveedor, ver: !IsBlank(varArticulo.UltimoProveedor)},
                       {k: "Valor del stock", v: Text(varArticulo.Valor, "#,##0.00 €", "es-ES"), ver: true},
                       {k: "Material", v: LookUp(colMateriales, ID = varArticulo.Material.Id, Title), ver: !IsBlank(varArticulo.Material.Id)},
                       {k: "Forma", v: varArticulo.Forma.Value, ver: !IsBlank(varArticulo.Forma.Value)},
                       {k: Switch(varArticulo.Forma.Value, "CHAPA", "Espesor", "CILINDRO", "Diámetro", "Lado"),
-                          v: Text(varArticulo.Medida1, "#,##0.##", "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida1)},
-                      {k: "Ancho", v: Text(varArticulo.Medida2, "#,##0.##", "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida2)},
-                      {k: "Peso", v: Text(varArticulo.PesoUnidad, "#,##0.###", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"), ver: varArticulo.PesoUnidad > 0}
+                          v: Text(varArticulo.Medida1, If(Mod(varArticulo.Medida1, 1) = 0, "#,##0", "#,##0.##"), "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida1)},
+                      {k: "Ancho", v: Text(varArticulo.Medida2, If(Mod(varArticulo.Medida2, 1) = 0, "#,##0", "#,##0.##"), "es-ES") & " mm", ver: !IsBlank(varArticulo.Medida2)},
+                      {k: "Peso", v: Text(varArticulo.PesoUnidad, If(Mod(varArticulo.PesoUnidad, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"), ver: varArticulo.PesoUnidad > 0}
                   ),
                   ver
               )
@@ -270,7 +270,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
-            Default: =If(IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, "#0.##", "es-ES"))
+            Default: =If(IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, If(Mod(varArticulo.Medida1, 1) = 0, "#0", "#0.##"), "es-ES"))
             Height: =36
             HintText: =Switch(varArticulo.Forma.Value, "CHAPA", "espesor", "CILINDRO", "diámetro", "lado 1")
             Tooltip: ="Medida del artículo. En los genéricos (retales, varias medidas) escribe la de la pieza"
@@ -282,7 +282,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
-            Default: =If(IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, "#0.##", "es-ES"))
+            Default: =If(IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, If(Mod(varArticulo.Medida2, 1) = 0, "#0", "#0.##"), "es-ES"))
             Height: =36
             HintText: ="lado 2"
             Visible: =lblArtCalcTitulo.Visible && varArticulo.Forma.Value = "RECTANGULO"
@@ -298,7 +298,7 @@ Screens:
             Text: |-
               =If(
                   Value(lblArtCalcPesoNum.Text, "en-US") > 0,
-                  Text(Value(lblArtCalcPesoNum.Text, "en-US"), "#,##0.###", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"),
+                  Text(Value(lblArtCalcPesoNum.Text, "en-US"), If(Mod(Value(lblArtCalcPesoNum.Text, "en-US"), 1) = 0, "#,##0", "#,##0.###"), "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " kg/m²", " kg/m"),
                   "Escribe la medida"
               )
             Visible: =lblArtCalcTitulo.Visible
@@ -626,7 +626,7 @@ Screens:
                   Size: =10
                   Text: |-
                     =Text(Coalesce(ThisItem.PRECIO, 0), "#,##0.00## €", "es-ES") &
-                    If(Coalesce(ThisItem.DESCUENTO, 0) = 0, "", Char(10) & "−" & Text(ThisItem.DESCUENTO * 100, "#,##0.##", "es-ES") & " %")
+                    If(Coalesce(ThisItem.DESCUENTO, 0) = 0, "", Char(10) & "−" & Text(ThisItem.DESCUENTO * 100, If(Mod(ThisItem.DESCUENTO * 100, 1) = 0, "#,##0", "#,##0.##"), "es-ES") & " %")
                   Width: =130
                   X: =Parent.TemplateWidth - 268
             - lblArtMovNeto:
