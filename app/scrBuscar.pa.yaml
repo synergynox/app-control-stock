@@ -2,13 +2,7 @@ Screens:
   scrBuscar:
     Properties:
       Fill: =nfColorFondo
-      OnVisible: |-
-        =// PROVEEDORES (855) cabe en una colección; se carga una vez por sesión
-        If(
-            IsEmpty(colProveedores),
-            ClearCollect(colProveedores, Sort(ShowColumns(PROVEEDORES, ID, NOMBRE_x0020_O_x0020_RAZ_x00d3_N), NOMBRE_x0020_O_x0020_RAZ_x00d3_N))
-        );
-        If(IsBlank(varBusModo), Set(varBusModo, "Proveedor"))
+      OnVisible: =If(IsBlank(varBusModo), Set(varBusModo, "Proveedor"))
     Children:
       - recBusBarra:
           Control: Rectangle@2.3.0
@@ -78,15 +72,16 @@ Screens:
           Control: Classic/ComboBox@2.4.0
           Properties:
             BorderColor: =nfColorBorde
-            DisplayFields: =["NOMBRE_x0020_O_x0020_RAZ_x00d3_N"]
+            DisplayFields: =["Value"]
             Height: =40
             InputTextPlaceholder: ="Proveedor (escribe para buscar)"
             IsSearchable: =true
             Items: |-
               =// Sin STOCK synergy: tiene más de 13.000 filas y SharePoint rechaza la consulta (umbral de 5.000).
               // Sus filas son las salidas desde el stock: se ven por Job o en la ficha del artículo.
-              Filter(colProveedores, ID <> nfIdStockSynergy)
-            SearchFields: =["NOMBRE_x0020_O_x0020_RAZ_x00d3_N"]
+              // Los proveedores salen del propio lookup PROVEEDOR de ENTRADAS ALMACEN (Choices): Id y Value.
+              Sort(Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy), Value)
+            SearchFields: =["Value"]
             SelectMultiple: =false
             Visible: =varBusModo = "Proveedor"
             Width: =340
@@ -190,7 +185,7 @@ Screens:
                       colBusMovs,
                       Filter(
                           'ENTRADAS ALMACEN',
-                          PROVEEDOR.Value = cmbBusProveedor.Selected.NOMBRE_x0020_O_x0020_RAZ_x00d3_N,
+                          PROVEEDOR.Value = cmbBusProveedor.Selected.Value,
                           FECHA >= dteBusDesde.SelectedDate,
                           FECHA <= dteBusHasta.SelectedDate
                       )
