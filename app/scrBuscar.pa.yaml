@@ -68,25 +68,39 @@ Screens:
             Width: =150
             X: =186
             Y: =80
-      - cmbBusProveedor:
-          Control: Classic/ComboBox@2.4.0
+      - txtBusProveedor:
+          Control: Classic/TextInput@2.3.2
           Properties:
-            BorderColor: =nfColorBorde
-            DisplayFields: =["Value"]
+            BorderColor: =If(IsBlank(varBusProveedor), nfColorBorde, nfColorOscuro)
+            Default: =""
             Height: =40
-            InputTextPlaceholder: ="Proveedor (escribe para buscar)"
-            IsSearchable: =true
-            Items: |-
-              =// Sin STOCK synergy: tiene más de 13.000 filas y SharePoint rechaza la consulta (umbral de 5.000).
-              // Sus filas son las salidas desde el stock: se ven por Job o en la ficha del artículo.
-              // Los proveedores salen del propio lookup PROVEEDOR de ENTRADAS ALMACEN (Choices): Id y Value.
-              Sort(Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy), Value)
-            SearchFields: =["Value"]
-            SelectMultiple: =false
+            HintText: ="Proveedor (escribe parte del nombre)"
+            OnChange: |-
+              =Set(varBusProveedor, Blank());
+              Clear(colBusMovs)
             Visible: =varBusModo = "Proveedor"
             Width: =340
             X: =360
             Y: =80
+      - lblBusProveedorElegido:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =If(IsBlank(varBusProveedor), nfColorTextoSuave, nfColorOscuro)
+            FontWeight: =If(IsBlank(varBusProveedor), FontWeight.Normal, FontWeight.Semibold)
+            Height: =24
+            Size: =10
+            Text: |-
+              =If(
+                  !IsBlank(varBusProveedor), "Proveedor: " & varBusProveedor,
+                  Len(Trim(txtBusProveedor.Text)) >= 2 && CountRows(galBusProveedores.AllItems) = 0,
+                  "Sin coincidencias (" & CountRows(Choices('ENTRADAS ALMACEN'.PROVEEDOR)) & " proveedores leídos)",
+                  ""
+              )
+            Visible: =varBusModo = "Proveedor" && !galBusProveedores.Visible
+            Width: =340
+            X: =360
+            Y: =122
       - lblBusDesde:
           Control: Label@2.5.1
           Properties:
@@ -166,7 +180,7 @@ Screens:
             DisplayMode: |-
               =If(
                   varBusBuscando ||
-                  (varBusModo = "Proveedor" && IsBlank(cmbBusProveedor.Selected)) ||
+                  (varBusModo = "Proveedor" && IsBlank(varBusProveedor)) ||
                   (varBusModo = "Job" && IsBlank(Trim(txtBusJob.Text))),
                   DisplayMode.Disabled, DisplayMode.Edit
               )
@@ -185,7 +199,7 @@ Screens:
                       colBusMovs,
                       Filter(
                           'ENTRADAS ALMACEN',
-                          PROVEEDOR.Value = cmbBusProveedor.Selected.Value,
+                          PROVEEDOR.Value = varBusProveedor,
                           FECHA >= dteBusDesde.SelectedDate,
                           FECHA <= dteBusHasta.SelectedDate
                       )
@@ -433,3 +447,47 @@ Screens:
             Width: =Parent.Width - 748
             X: =724
             Y: =Parent.Height - 44
+      - galBusProveedores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Sugerencias: proveedores del lookup PROVEEDOR de ENTRADAS ALMACEN (Choices: Id y Value) que contienen lo escrito.
+              // Sin STOCK synergy: tiene más de 13.000 filas y SharePoint rechaza la consulta (umbral de 5.000);
+              // sus filas son las salidas desde el stock y se ven por Job o en la ficha del artículo.
+              FirstN(
+                  Sort(
+                      Filter(
+                          Choices('ENTRADAS ALMACEN'.PROVEEDOR),
+                          Id <> nfIdStockSynergy,
+                          Lower(Trim(txtBusProveedor.Text)) in Lower(Value)
+                      ),
+                      Value
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =varBusModo = "Proveedor" && IsBlank(varBusProveedor) && Len(Trim(txtBusProveedor.Text)) >= 2
+            Width: =340
+            X: =360
+            Y: =122
+          Children:
+            - lblBusSugerencia:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Fill: =If(ThisItem.IsSelected, nfColorClaro, nfBlanco)
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varBusProveedor, ThisItem.Value);
+                    Reset(txtBusProveedor);
+                    Clear(colBusMovs)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
