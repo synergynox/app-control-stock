@@ -200,6 +200,23 @@ Screens:
             Width: =140
             X: =Parent.Width - 904
             Y: =12
+      - btnStoAlbaranes:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Navigate(scrAlbaranes)
+            PressedFill: =nfColorClaro
+            Text: ="Albaranes"
+            Tooltip: ="Asignar el nº de factura a los albaranes pendientes (CU-06)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 164
+            Y: =80
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
           Properties:

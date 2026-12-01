@@ -1,0 +1,400 @@
+Screens:
+  scrAlbaranes:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Asignar el nº de factura a los albaranes de un proveedor (CU-06, D-10). Solo administración.
+        Clear(colAlbSel)
+    Children:
+      - recAlbBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnAlbVolver:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Navigate(scrStock)
+            PressedFill: =nfColorOscuro
+            Text: ="< Volver"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblAlbTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Albaranes pendientes de factura"
+            Width: =600
+            X: =164
+      - lblAlbProveedor:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varAlbProveedor), nfColorTextoSuave, nfColorOscuro)
+            FontWeight: =If(IsBlank(varAlbProveedor), FontWeight.Normal, FontWeight.Semibold)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(IsBlank(varAlbProveedor), "Proveedor *", "Proveedor: " & varAlbProveedor.Value)
+            Width: =320
+            X: =24
+            Y: =72
+      - txtAlbProveedor:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varAlbProveedor), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varAlbProveedor.Value, "")
+            Height: =40
+            HintText: ="Escribe parte del nombre"
+            OnChange: |-
+              =Set(varAlbProveedor, Blank());
+              Clear(colAlbMovs);
+              Clear(colAlbSel)
+            Width: =320
+            X: =24
+            Y: =92
+      - lblAlbDesde:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Albaranes desde"
+            Width: =150
+            X: =360
+            Y: =72
+      - dteAlbDesde:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =DateAdd(Today(), -12, TimeUnit.Months)
+            Height: =40
+            Width: =160
+            X: =360
+            Y: =92
+      - btnAlbBuscar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            DisplayMode: =If(IsBlank(varAlbProveedor) || varAlbBuscando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Consulta delegable por el valor del lookup PROVEEDOR (indexado) y la fecha; sin ordenar en la consulta (umbral de
+              // 5.000). Después, en memoria, solo las filas con albarán y sin nº de factura. PrecioNuevo guarda el precio editado.
+              Set(varAlbBuscando, true);
+              Clear(colAlbSel);
+              With(
+                  {b: Filter('ENTRADAS ALMACEN', PROVEEDOR.Value = varAlbProveedor.Value, FECHA >= dteAlbDesde.SelectedDate)},
+                  Set(varAlbLleno, CountRows(b) >= 2000);
+                  ClearCollect(
+                      colAlbMovs,
+                      AddColumns(
+                          Filter(b, !IsBlank(Trim(ALBARAN)), IsBlank(Trim(N_x00ba_FACTURA))),
+                          PrecioNuevo, Coalesce(PRECIO, 0),
+                          Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
+                      )
+                  )
+              );
+              Set(varAlbBuscando, false);
+              If(varAlbLleno, Notify("Más de 2.000 movimientos en ese periodo: pueden faltar albaranes. Acorta la fecha.", NotificationType.Warning))
+            PressedFill: =nfColorOscuro
+            Text: =If(varAlbBuscando, "Buscando…", "Buscar albaranes")
+            Width: =170
+            X: =536
+            Y: =92
+      - lblAlbFactura:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Nº de factura *"
+            Width: =200
+            X: =Parent.Width - 444
+            Y: =72
+      - txtAlbFactura:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="Nº de la factura del proveedor"
+            Width: =220
+            X: =Parent.Width - 444
+            Y: =92
+      - btnAlbAsignar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            DisplayMode: =If(varAlbGuardando || IsEmpty(colAlbSel), DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Escribe el nº de factura (y el precio, si se ha corregido) en todas las líneas de los albaranes marcados.
+              // No toca el artículo ni las cantidades (D-19). El flujo StockTotales recalcula el último precio si cambia.
+              If(
+                  IsBlank(Trim(txtAlbFactura.Text)),
+                  Notify("Escribe el nº de factura", NotificationType.Error),
+                  Set(varAlbGuardando, true);
+                  ForAll(
+                      Filter(colAlbMovs, ALBARAN in colAlbSel.Value) As m,
+                      Patch(
+                          'ENTRADAS ALMACEN',
+                          LookUp('ENTRADAS ALMACEN', ID = m.ID),
+                          {N_x00ba_FACTURA: Trim(txtAlbFactura.Text), PRECIO: m.PrecioNuevo}
+                      )
+                  );
+                  Set(varAlbGuardando, false);
+                  If(
+                      IsEmpty(Errors('ENTRADAS ALMACEN')),
+                      Notify(
+                          "Factura " & Trim(txtAlbFactura.Text) & " asignada a " & CountRows(colAlbSel) & " albaranes (" &
+                          CountRows(Filter(colAlbMovs, ALBARAN in colAlbSel.Value)) & " líneas)",
+                          NotificationType.Success
+                      );
+                      RemoveIf(colAlbMovs, ALBARAN in colAlbSel.Value);
+                      Clear(colAlbSel);
+                      Reset(txtAlbFactura),
+                      Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error)
+                  )
+              )
+            PressedFill: =nfColorOscuro
+            Text: =If(varAlbGuardando, "Guardando…", "Asignar a " & CountRows(colAlbSel) & " albaranes")
+            Width: =200
+            X: =Parent.Width - 216
+            Y: =92
+      - lblAlbCabAlbaranes:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Albaranes sin factura (marca los de la factura)"
+            Width: =420
+            X: =24
+            Y: =144
+      - galAlbAlbaranes:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 172 - 52
+            Items: |-
+              =SortByColumns(
+                  AddColumns(
+                      GroupBy(colAlbMovs, ALBARAN, Filas),
+                      Fecha, Min(Filas, FECHA),
+                      Lineas, CountRows(Filas),
+                      Importe, Sum(Filas, Coalesce(CANTIDAD, 0) * PrecioNuevo * (1 - Coalesce(DESCUENTO, 0)))
+                  ),
+                  "Fecha", SortOrder.Ascending
+              )
+            OnSelect: |-
+              =If(
+                  ThisItem.ALBARAN in colAlbSel.Value,
+                  RemoveIf(colAlbSel, Value = ThisItem.ALBARAN),
+                  Collect(colAlbSel, {Value: ThisItem.ALBARAN})
+              )
+            TemplatePadding: =0
+            TemplateSize: =48
+            Width: =420
+            X: =24
+            Y: =172
+          Children:
+            - icoAlbMarca:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(ThisItem.ALBARAN in colAlbSel.Value, nfColorOscuro, nfColorBorde)
+                  Height: =32
+                  Icon: =If(ThisItem.ALBARAN in colAlbSel.Value, Icon.CheckBadge, Icon.Add)
+                  OnSelect: =Select(Parent)
+                  Width: =32
+                  X: =10
+                  Y: =8
+            - lblAlbFilaAlbaran:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  FontWeight: =If(ThisItem.ALBARAN in colAlbSel.Value, FontWeight.Semibold, FontWeight.Normal)
+                  Height: =Parent.TemplateHeight
+                  OnSelect: =Select(Parent)
+                  Size: =11
+                  Text: |-
+                    ="Albarán " & ThisItem.ALBARAN & Char(10) & Text(ThisItem.Fecha, "dd/mm/yyyy") & "  ·  " & ThisItem.Lineas & " líneas"
+                  Width: =240
+                  X: =50
+            - lblAlbFilaImporte:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: =Select(Parent)
+                  Size: =11
+                  Text: =Text(ThisItem.Importe, "#,##0.00 €", "es-ES")
+                  Width: =110
+                  X: =Parent.TemplateWidth - 122
+            - recAlbFilaSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  OnSelect: =Select(Parent)
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblAlbCabLineas:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Líneas de los albaranes marcados  ·  corrige el precio si la factura trae otro"
+            Width: =galAlbLineas.Width
+            X: =galAlbLineas.X
+            Y: =144
+      - galAlbLineas:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 172 - 52
+            Items: |-
+              =SortByColumns(Filter(colAlbMovs, ALBARAN in colAlbSel.Value), "ALBARAN", SortOrder.Ascending, "ID", SortOrder.Ascending)
+            TemplatePadding: =0
+            TemplateSize: =48
+            Width: =Parent.Width - 460 - 24
+            X: =460
+            Y: =172
+          Children:
+            - lblAlbLinArticulo:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =ThisItem.CODIGO.Value & "  ·  " & ThisItem.Concepto & Char(10) & "Albarán " & ThisItem.ALBARAN &
+                    If(IsBlank(ThisItem.PROYECTO.Value), "  ·  almacén", "  ·  Job " & ThisItem.PROYECTO.Value)
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth - 470
+                  X: =12
+            - lblAlbLinCantidad:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =Text(Coalesce(ThisItem.CANTIDAD, 0), If(Mod(Coalesce(ThisItem.CANTIDAD, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES")
+                  Width: =80
+                  X: =Parent.TemplateWidth - 450
+            - txtAlbLinPrecio:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =If(ThisItem.PrecioNuevo <> Coalesce(ThisItem.PRECIO, 0), nfColorAviso, nfColorBorde)
+                  Default: =Text(ThisItem.PrecioNuevo, "#0.00##", "es-ES")
+                  Height: =36
+                  OnChange: |-
+                    =Patch(colAlbMovs, ThisItem, {PrecioNuevo: Coalesce(Value(Self.Text, "es-ES"), 0)})
+                  Tooltip: ="Precio unitario. En naranja si se ha cambiado"
+                  Width: =100
+                  X: =Parent.TemplateWidth - 356
+                  Y: =6
+            - lblAlbLinDto:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTextoSuave
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =If(Coalesce(ThisItem.DESCUENTO, 0) = 0, "", "−" & Text(ThisItem.DESCUENTO * 100, If(Mod(ThisItem.DESCUENTO * 100, 1) = 0, "#0", "#0.##"), "es-ES") & " %")
+                  Width: =70
+                  X: =Parent.TemplateWidth - 246
+            - lblAlbLinImporte:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: |-
+                    =Text(Coalesce(ThisItem.CANTIDAD, 0) * ThisItem.PrecioNuevo * (1 - Coalesce(ThisItem.DESCUENTO, 0)), "#,##0.00 €", "es-ES")
+                  Width: =150
+                  X: =Parent.TemplateWidth - 166
+            - recAlbLinSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblAlbTotal:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =12
+            Text: |-
+              =CountRows(colAlbSel) & " albaranes marcados  ·  Total " &
+              Text(Sum(Filter(colAlbMovs, ALBARAN in colAlbSel.Value), Coalesce(CANTIDAD, 0) * PrecioNuevo * (1 - Coalesce(DESCUENTO, 0))), "#,##0.00 €", "es-ES") &
+              " (sin IVA). Compáralo con la base imponible de la factura."
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =Parent.Height - 46
+      - galAlbProveedores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =FirstN(
+                  Sort(
+                      Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy, Lower(Trim(txtAlbProveedor.Text)) in Lower(Value)),
+                      Value
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =IsBlank(varAlbProveedor) && Len(Trim(txtAlbProveedor.Text)) >= 2
+            Width: =320
+            X: =24
+            Y: =134
+          Children:
+            - lblAlbProveedorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varAlbProveedor, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtAlbProveedor)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth

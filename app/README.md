@@ -1,6 +1,6 @@
 # App Control Stock (Power Apps)
 
-Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar`, `scrArticuloEdit`, `scrEntrada` y `scrSalida`.
+Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar`, `scrArticuloEdit`, `scrEntrada`, `scrSalida` y `scrAlbaranes`.
 
 | Fichero | Qué es | Fase |
 |---|---|---|
@@ -11,7 +11,7 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 | `scrArticuloEdit.pa.yaml` | Alta y edición de artículos (CU-03), solo administración: código nuevo comprobado en SharePoint y que no se cambia (D-3), concepto, medida, lugar y grupo con sugerencias de los valores existentes, stock mínimo, material, forma y medidas (D-21, D-22). Se entra con «+ Nuevo artículo» (`scrStock`) o «Editar» (`scrArticulo`) | 2 |
 | `scrEntrada.pa.yaml` | Entrada (CU-04), solo administración: cabecera (fecha, proveedor sin STOCK synergy, albarán y/o factura) y líneas en `colEntLineas` (artículo, cantidad, precio con el último propuesto, dto., margen 40 %, destino almacén o Job con trabajador). Job no ABIERTO: aviso y confirmación (D-6). Guarda una fila por línea; el stock lo recalcula el flujo. Se entra con «+ Entrada» de `scrStock` | 2 |
 | `scrSalida.pa.yaml` | Salida (CU-05), solo administración, como un parte: fecha, Job (botón 6969) y trabajador; líneas en `colSalLineas` con artículo, cantidad, último precio neto (editable; obligatorio si no hay compras), margen y extra. Chapas y macizos: medida de la pieza → kg. Avisos con confirmación: Job no ABIERTO (una vez por Job) y stock después ≤ 0 o ≤ mínimo (D-1, D-6). Guarda con STOCK synergy (D-13). Se entra con «− Salida» de `scrStock` o «Sacar» de la ficha | 2 |
-| `scrAlbaranes.pa.yaml` | Asignar el nº de factura | 2 |
+| `scrAlbaranes.pa.yaml` | Albaranes pendientes (CU-06, D-10), solo administración: proveedor y fecha desde (12 meses por defecto), albaranes sin factura agrupados en `colAlbMovs`, se marcan (`colAlbSel`), se corrige el precio si hace falta y se escribe el nº de factura una vez. Se entra con «Albaranes» de `scrStock` | 2 |
 | `scrRecuento.pa.yaml` | PDF y regularización | 3 |
 
 ## Montaje en Power Apps Studio
