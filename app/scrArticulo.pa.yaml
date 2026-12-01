@@ -45,7 +45,7 @@ Screens:
             Size: =18
             Text: =varArticulo.CODIGO & "  ·  " & varArticulo.CONCEPTO
             Tooltip: =varArticulo.CONCEPTO
-            Width: =Parent.Width - 164 - 184
+            Width: =Parent.Width - 164 - 344
             X: =164
       - btnArtRecalcular:
           Control: Classic/Button@2.2.0
@@ -101,6 +101,25 @@ Screens:
             Tooltip: ="Vuelve a sumar todos los movimientos del artículo y guarda el stock y el último precio"
             Width: =160
             X: =Parent.Width - 184
+            Y: =12
+      - btnArtEditar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varEdNuevo, false);
+              Navigate(scrArticuloEdit)
+            PressedFill: =nfColorClaro
+            Text: ="Editar"
+            Tooltip: ="Cambiar concepto, medida, lugar, grupo, stock mínimo, material, forma y medidas (el código no se cambia)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 336
             Y: =12
       - btnArtRecargarMovs:
           Control: Classic/Button@2.2.0

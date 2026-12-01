@@ -1,6 +1,6 @@
 # Verificación
 
-Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de escritura se hacen primero en las copias de prueba y con artículos de prueba (concepto `PRUEBA APP`) que se borran al terminar.
+Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de escritura se hacen con artículos de prueba (código `PRUEBA…`, concepto `PRUEBA APP`) en las listas reales; al terminar se borran sus movimientos y el artículo (D-23).
 
 ## Fase 0 · Preparación
 
@@ -29,13 +29,14 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 
 | ID | Prueba | Resultado esperado |
 |---|---|---|
-| V-2.1 | Alta de un artículo con un código existente | No deja guardar |
+| V-2.1 | Alta de un artículo con un código existente (por ejemplo `8024`) | No deja guardar |
+| V-2.1b | Alta de `PRUEBA1` (concepto `PRUEBA APP`, chapa de hierro de 5 mm), y después editar su stock mínimo | Se crea, sale en el stock con su equivalencia, y al editar el código no se puede cambiar |
 | V-2.2 | Entrada a almacén de 100 unidades | El stock sube 100 |
 | V-2.3 | Entrada directa a un Job de 100 unidades | Una fila con entrada y salida de 100; el stock no cambia |
 | V-2.4 | Salida de 50 desde stock | Proveedor STOCK synergy, último precio, stock −50 |
 | V-2.5 | Salida a un Job CERRADO o PREFACTURADO | Aviso; guarda tras confirmar |
 | V-2.6 | Salida que deja el stock en negativo | Aviso; guarda tras confirmar; stock negativo |
-| V-2.7 | Salida de plancha por medida (1 × 0,5 m, 5 mm, hierro) | 19,63 kg |
+| V-2.7 | Salida de chapa por medida (1 × 0,5 m, 5 mm, hierro) | 19,69 kg |
 | V-2.8 | Asignar factura a dos albaranes de un proveedor | Todas sus filas tienen el nº de factura; los de otros proveedores no cambian |
 | V-2.9 | Abrir un movimiento guardado | No hay botón de borrar y no se puede cambiar el artículo |
 

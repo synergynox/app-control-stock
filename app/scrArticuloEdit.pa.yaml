@@ -1,0 +1,591 @@
+Screens:
+  scrArticuloEdit:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Alta y edición de artículos (CU-03). Solo administración: los botones que llevan aquí solo los ve nfEsAdmin.
+        // varEdNuevo = true: alta; false: edición de varArticulo (fila de colArticulos).
+        Set(varEdMaterialId, If(varEdNuevo, Blank(), varArticulo.Material.Id));
+        Set(varEdMaterial, If(varEdNuevo, Blank(), LookUp(colMateriales, ID = varArticulo.Material.Id, Title)));
+        Set(varEdForma, If(varEdNuevo, Blank(), varArticulo.Forma.Value));
+        Set(varEdLugar, If(varEdNuevo, Blank(), varArticulo.Campo1));
+        Set(varEdGrupo, If(varEdNuevo, Blank(), varArticulo.LUGAR));
+        Reset(txtEdCodigo);
+        Reset(txtEdConcepto);
+        Reset(txtEdConcepto2);
+        Reset(txtEdMedida);
+        Reset(txtEdLugar);
+        Reset(txtEdGrupo);
+        Reset(txtEdMinimo);
+        Reset(txtEdMaterial);
+        Reset(txtEdM1);
+        Reset(txtEdM2)
+    Children:
+      - recEdBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnEdCancelar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =If(varEdNuevo, Navigate(scrStock), Navigate(scrArticulo))
+            PressedFill: =nfColorOscuro
+            Text: ="Cancelar"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblEdTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =18
+            Text: =If(varEdNuevo, "Nuevo artículo", "Editar " & varArticulo.CODIGO & "  ·  " & varArticulo.CONCEPTO)
+            Width: =Parent.Width - 164 - 184
+            X: =164
+      - btnEdGuardar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varEdGuardando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Validaciones (CU-03, D-3, D-21, D-22) y guardado. El código no se puede repetir ni cambiar después.
+              // Columnas internas: LUGAR (visible) es Campo1 y GRUPO (visible) es LUGAR.
+              With(
+                  {
+                      cod: Trim(txtEdCodigo.Text),
+                      m1: If(IsBlank(Trim(txtEdM1.Text)), Blank(), Value(txtEdM1.Text, "es-ES")),
+                      m2: If(IsBlank(Trim(txtEdM2.Text)), Blank(), Value(txtEdM2.Text, "es-ES")),
+                      minimo: If(IsBlank(Trim(txtEdMinimo.Text)), Blank(), Value(txtEdMinimo.Text, "es-ES"))
+                  },
+                  If(
+                      varEdNuevo && IsBlank(cod),
+                      Notify("Escribe el código del artículo", NotificationType.Error),
+                      IsBlank(Trim(txtEdConcepto.Text)),
+                      Notify("Escribe el concepto", NotificationType.Error),
+                      varEdNuevo && !IsBlank(LookUp('ARTICULOS ALMACEN', CODIGO = cod)),
+                      Notify("Ya existe un artículo con el código " & cod, NotificationType.Error),
+                      !IsBlank(varEdForma) && IsBlank(varEdMaterialId),
+                      Notify("Elige el material o quita la forma", NotificationType.Error),
+                      varEdForma = "RECTANGULO" && !IsBlank(m1) && IsBlank(m2),
+                      Notify("Falta el segundo lado del rectángulo", NotificationType.Error),
+                      Set(varEdGuardando, true);
+                      Set(
+                          varEdGuardado,
+                          Patch(
+                              'ARTICULOS ALMACEN',
+                              If(varEdNuevo, Defaults('ARTICULOS ALMACEN'), LookUp('ARTICULOS ALMACEN', ID = varArticulo.ID)),
+                              {
+                                  CODIGO: If(varEdNuevo, cod, varArticulo.CODIGO),
+                                  CONCEPTO: Trim(txtEdConcepto.Text),
+                                  CONCEPTO2: Trim(txtEdConcepto2.Text),
+                                  MEDIDA: Trim(txtEdMedida.Text),
+                                  Campo1: Trim(txtEdLugar.Text),
+                                  LUGAR: Trim(txtEdGrupo.Text),
+                                  StockMinimo: minimo,
+                                  Material: If(IsBlank(varEdMaterialId), Blank(), {Id: varEdMaterialId, Value: varEdMaterial}),
+                                  Forma: If(IsBlank(varEdForma), Blank(), {Value: varEdForma}),
+                                  Medida1: If(IsBlank(varEdForma), Blank(), m1),
+                                  Medida2: If(varEdForma = "RECTANGULO", m2, Blank())
+                              }
+                          )
+                      );
+                      Set(varEdGuardando, false);
+                      If(
+                          !IsEmpty(Errors('ARTICULOS ALMACEN')),
+                          Notify("No se ha podido guardar: " & First(Errors('ARTICULOS ALMACEN')).Message, NotificationType.Error),
+                          // Fila de colArticulos con las mismas columnas calculadas que btnStoCargar (scrStock) y btnArtRecalcular
+                          // (scrArticulo): Aviso (D-1, D-20), Valor, Oculto, PesoUnidad y Equivalencia (D-4, D-21). Si cambia una regla,
+                          // cambia las tres.
+                          With(
+                              {
+                                  r: varEdGuardado,
+                                  rho: Coalesce(LookUp(colMateriales, ID = varEdGuardado.Material.Id, PesoEspecifico), 0),
+                                  s: Coalesce(varEdGuardado.StockActual, 0),
+                                  lug: Coalesce(Trim(varEdGuardado.Campo1), "(sin lugar)")
+                              },
+                              With(
+                                  {
+                                      pu: Coalesce(
+                                          Switch(
+                                              r.Forma.Value,
+                                              "CHAPA", r.Medida1 * rho,
+                                              "CILINDRO", Pi() / 4 * r.Medida1 ^ 2 * rho / 1000,
+                                              "RECTANGULO", r.Medida1 * r.Medida2 * rho / 1000
+                                          ),
+                                          0
+                                      )
+                                  },
+                                  With(
+                                      {
+                                          fila: {
+                                              ID: r.ID, CODIGO: r.CODIGO, CONCEPTO: r.CONCEPTO, CONCEPTO2: r.CONCEPTO2,
+                                              Campo1: r.Campo1, LUGAR: r.LUGAR, MEDIDA: r.MEDIDA,
+                                              StockActual: r.StockActual, UltimoPrecio: r.UltimoPrecio, UltimoProveedor: r.UltimoProveedor,
+                                              FechaStock: r.FechaStock, StockMinimo: r.StockMinimo,
+                                              Material: r.Material, Forma: r.Forma, Medida1: r.Medida1, Medida2: r.Medida2,
+                                              Lugar: lug,
+                                              Grupo: Coalesce(Trim(r.LUGAR), "(sin grupo)"),
+                                              Stock: s,
+                                              Rho: rho,
+                                              Aviso: If(s < 0, 2, !IsBlank(r.StockMinimo) && s <= r.StockMinimo, 1, 0),
+                                              Valor: Max(s, 0) * Coalesce(r.UltimoPrecio, 0),
+                                              Oculto: Lower(lug) in nfLugaresOcultos,
+                                              PesoUnidad: pu,
+                                              Equivalencia: If(pu > 0, "≈ " & Text(s / pu, "#,##0.00", "es-ES") & If(r.Forma.Value = "CHAPA", " m²", " m"), "")
+                                          }
+                                      },
+                                      If(
+                                          varEdNuevo,
+                                          Collect(colArticulos, fila),
+                                          Patch(colArticulos, LookUp(colArticulos, ID = r.ID), fila)
+                                      )
+                                  )
+                              )
+                          );
+                          Set(varArticulo, LookUp(colArticulos, ID = varEdGuardado.ID));
+                          Notify(If(varEdNuevo, "Artículo " & varArticulo.CODIGO & " creado", "Guardado"), NotificationType.Success);
+                          Navigate(scrArticulo)
+                      )
+                  )
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varEdGuardando, "Guardando…", "Guardar")
+            Width: =160
+            X: =Parent.Width - 184
+            Y: =12
+      - recEdPanel:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 80 - 24
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =80
+      - lblEdCodigo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Código *"
+            Width: =200
+            X: =48
+            Y: =96
+      - txtEdCodigo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo, "", varArticulo.CODIGO)
+            DisplayMode: =If(varEdNuevo, DisplayMode.Edit, DisplayMode.View)
+            Height: =40
+            HintText: ="Código nuevo (no se puede cambiar después)"
+            Tooltip: ="El código lo escribe administración y no se cambia después (D-3)"
+            Width: =220
+            X: =48
+            Y: =120
+      - lblEdConcepto:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Concepto *"
+            Width: =200
+            X: =284
+            Y: =96
+      - txtEdConcepto:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo, "", varArticulo.CONCEPTO)
+            Height: =40
+            HintText: ="Descripción del artículo"
+            Width: =Parent.Width - 284 - 48 - 180
+            X: =284
+            Y: =120
+      - lblEdMedida:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Medida"
+            Width: =150
+            X: =Parent.Width - 48 - 164
+            Y: =96
+      - txtEdMedida:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo, "", varArticulo.MEDIDA)
+            Height: =40
+            HintText: ="pcs, kg, m…"
+            Width: =140
+            X: =Parent.Width - 48 - 164
+            Y: =120
+      - lblEdConcepto2:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Concepto 2"
+            Width: =200
+            X: =48
+            Y: =172
+      - txtEdConcepto2:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo, "", varArticulo.CONCEPTO2)
+            Height: =40
+            HintText: ="Descripción ampliada (opcional)"
+            Width: =Parent.Width - 96 - 180
+            X: =48
+            Y: =196
+      - lblEdMinimo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Stock mínimo"
+            Width: =150
+            X: =Parent.Width - 48 - 164
+            Y: =172
+      - txtEdMinimo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo || IsBlank(varArticulo.StockMinimo), "", Text(varArticulo.StockMinimo, "#0.###", "es-ES"))
+            Height: =40
+            HintText: ="vacío = sin aviso"
+            Tooltip: ="Avisa en naranja cuando el stock llega a este valor o baja de él (D-1)"
+            Width: =140
+            X: =Parent.Width - 48 - 164
+            Y: =196
+      - lblEdLugar:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Lugar"
+            Width: =200
+            X: =48
+            Y: =248
+      - txtEdLugar:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varEdLugar, "")
+            Height: =40
+            HintText: ="JUMEC, TORNO, chaperos…"
+            Width: =300
+            X: =48
+            Y: =272
+      - lblEdGrupo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Grupo"
+            Width: =200
+            X: =372
+            Y: =248
+      - txtEdGrupo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varEdGrupo, "")
+            Height: =40
+            HintText: ="TORNILLERIA, CONSUMIBLES, CHAPA…"
+            Width: =300
+            X: =372
+            Y: =272
+      - lblEdSugerencia:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Al escribir el lugar o el grupo salen los que ya existen. Elige uno para no crear variantes (por ejemplo «torno» y «TORNO»)."
+            Width: =Parent.Width - 696 - 48
+            X: =696
+            Y: =272
+      - lblEdSeccionKg:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =32
+            Size: =12
+            Text: ="Chapas y macizos (conversión kg ↔ medida)"
+            Width: =600
+            X: =48
+            Y: =336
+      - lblEdForma:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Forma"
+            Width: =200
+            X: =48
+            Y: =372
+      - btnEdFormaNinguna:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(IsBlank(varEdForma), nfColorOscuro, nfColorBorde)
+            Color: =If(IsBlank(varEdForma), nfBlanco, nfColorOscuro)
+            Fill: =If(IsBlank(varEdForma), nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(IsBlank(varEdForma), nfBlanco, nfColorOscuro)
+            HoverFill: =If(IsBlank(varEdForma), ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEdForma, Blank())
+            PressedFill: =nfColorClaro
+            Text: ="Ninguna"
+            Width: =112
+            X: =48
+            Y: =396
+      - btnEdFormaChapa:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varEdForma = "CHAPA", nfColorOscuro, nfColorBorde)
+            Color: =If(varEdForma = "CHAPA", nfBlanco, nfColorOscuro)
+            Fill: =If(varEdForma = "CHAPA", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varEdForma = "CHAPA", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varEdForma = "CHAPA", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEdForma, "CHAPA")
+            PressedFill: =nfColorClaro
+            Text: ="Chapa"
+            Width: =112
+            X: =168
+            Y: =396
+      - btnEdFormaCilindro:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varEdForma = "CILINDRO", nfColorOscuro, nfColorBorde)
+            Color: =If(varEdForma = "CILINDRO", nfBlanco, nfColorOscuro)
+            Fill: =If(varEdForma = "CILINDRO", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varEdForma = "CILINDRO", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varEdForma = "CILINDRO", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEdForma, "CILINDRO")
+            PressedFill: =nfColorClaro
+            Text: ="Cilindro"
+            Width: =112
+            X: =288
+            Y: =396
+      - btnEdFormaRectangulo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varEdForma = "RECTANGULO", nfColorOscuro, nfColorBorde)
+            Color: =If(varEdForma = "RECTANGULO", nfBlanco, nfColorOscuro)
+            Fill: =If(varEdForma = "RECTANGULO", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varEdForma = "RECTANGULO", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varEdForma = "RECTANGULO", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varEdForma, "RECTANGULO")
+            PressedFill: =nfColorClaro
+            Text: ="Rectángulo"
+            Width: =112
+            X: =408
+            Y: =396
+      - lblEdMaterial:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: |-
+              =If(IsBlank(varEdMaterialId), "Material", "Material  ·  elegido: " & varEdMaterial)
+            Visible: =!IsBlank(varEdForma)
+            Width: =300
+            X: =560
+            Y: =372
+      - txtEdMaterial:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varEdMaterialId), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varEdMaterial, "")
+            Height: =40
+            HintText: ="Escribe para buscar (Inox, Hierro…)"
+            OnChange: |-
+              =Set(varEdMaterialId, Blank());
+              Set(varEdMaterial, Blank())
+            Visible: =!IsBlank(varEdForma)
+            Width: =240
+            X: =560
+            Y: =396
+      - lblEdM1:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: =Switch(varEdForma, "CHAPA", "Espesor (mm)", "CILINDRO", "Diámetro (mm)", "Lado 1 (mm)")
+            Visible: =!IsBlank(varEdForma)
+            Width: =120
+            X: =820
+            Y: =372
+      - txtEdM1:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida1), "", Text(varArticulo.Medida1, "#0.##", "es-ES"))
+            Height: =40
+            HintText: ="vacío = genérico"
+            Tooltip: ="Déjalo vacío si el artículo agrupa piezas de varias medidas (retales). La medida se escribe en la calculadora (D-22)"
+            Visible: =!IsBlank(varEdForma)
+            Width: =110
+            X: =820
+            Y: =396
+      - lblEdM2:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Lado 2 (mm)"
+            Visible: =varEdForma = "RECTANGULO"
+            Width: =120
+            X: =944
+            Y: =372
+      - txtEdM2:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(varEdNuevo || IsBlank(varArticulo.Medida2), "", Text(varArticulo.Medida2, "#0.##", "es-ES"))
+            Height: =40
+            Visible: =varEdForma = "RECTANGULO"
+            Width: =110
+            X: =944
+            Y: =396
+      - lblEdNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =60
+            Size: =10
+            Text: |-
+              ="El stock y el último precio no se escriben aquí: los calcula el flujo con los movimientos. " &
+              "Un artículo no se borra: si ya no se usa, pon el lugar «descatalogado»."
+            Width: =Parent.Width - 96
+            X: =48
+            Y: =Parent.Height - 96
+      - galEdLugares:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =FirstN(
+                  Sort(Filter(Distinct(colArticulos, Trim(Campo1)), !IsBlank(Value), Lower(Trim(txtEdLugar.Text)) in Lower(Value)), Value),
+                  6
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: |-
+              =Len(Trim(txtEdLugar.Text)) >= 1 && CountRows(Self.AllItems) > 0 && !(Trim(txtEdLugar.Text) exactin Self.AllItems.Value)
+            Width: =300
+            X: =48
+            Y: =314
+          Children:
+            - lblEdLugarSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEdLugar, ThisItem.Value);
+                    Reset(txtEdLugar)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - galEdGrupos:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =FirstN(
+                  Sort(Filter(Distinct(colArticulos, Trim(LUGAR)), !IsBlank(Value), Lower(Trim(txtEdGrupo.Text)) in Lower(Value)), Value),
+                  6
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: |-
+              =Len(Trim(txtEdGrupo.Text)) >= 1 && CountRows(Self.AllItems) > 0 && !(Trim(txtEdGrupo.Text) exactin Self.AllItems.Value)
+            Width: =300
+            X: =372
+            Y: =314
+          Children:
+            - lblEdGrupoSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEdGrupo, ThisItem.Value);
+                    Reset(txtEdGrupo)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - galEdMateriales:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =FirstN(Sort(Filter(colMateriales, Lower(Trim(txtEdMaterial.Text)) in Lower(Title)), Title), 6)
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =!IsBlank(varEdForma) && IsBlank(varEdMaterialId) && Len(Trim(txtEdMaterial.Text)) >= 1
+            Width: =240
+            X: =560
+            Y: =438
+          Children:
+            - lblEdMaterialSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varEdMaterialId, ThisItem.ID);
+                    Set(varEdMaterial, ThisItem.Title);
+                    Reset(txtEdMaterial)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Title & "  (" & Text(ThisItem.PesoEspecifico, "#0.###", "es-ES") & ")"
+                  Width: =Parent.TemplateWidth

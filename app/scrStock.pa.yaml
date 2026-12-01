@@ -148,6 +148,24 @@ Screens:
             Width: =190
             X: =Parent.Width - 366
             Y: =12
+      - btnStoNuevo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varEdNuevo, true);
+              Navigate(scrArticuloEdit)
+            PressedFill: =nfColorClaro
+            Text: ="+ Nuevo artículo"
+            Visible: =nfEsAdmin
+            Width: =190
+            X: =Parent.Width - 568
+            Y: =12
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
           Properties:
