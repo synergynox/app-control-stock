@@ -45,7 +45,7 @@ Screens:
             Size: =18
             Text: =varArticulo.CODIGO & "  ·  " & varArticulo.CONCEPTO
             Tooltip: =varArticulo.CONCEPTO
-            Width: =Parent.Width - 164 - 344
+            Width: =Parent.Width - 164 - 496
             X: =164
       - btnArtRecalcular:
           Control: Classic/Button@2.2.0
@@ -120,6 +120,25 @@ Screens:
             Visible: =nfEsAdmin
             Width: =140
             X: =Parent.Width - 336
+            Y: =12
+      - btnArtSacar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varSalArticuloIni, varArticulo);
+              Navigate(scrSalida)
+            PressedFill: =nfColorClaro
+            Text: ="Sacar"
+            Tooltip: ="Salida de este artículo a un Job (CU-05)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 488
             Y: =12
       - btnArtRecargarMovs:
           Control: Classic/Button@2.2.0

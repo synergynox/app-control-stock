@@ -1,0 +1,849 @@
+Screens:
+  scrSalida:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Salida desde el stock a un Job (CU-05), como un parte de trabajo con varias líneas. Solo administración.
+        // Si se entra desde la ficha de un artículo, llega en varSalArticuloIni.
+        If(IsBlank(varSalNum), Set(varSalNum, 0));
+        If(
+            !IsBlank(varSalArticuloIni),
+            Set(varSalArticulo, varSalArticuloIni);
+            Set(varSalArticuloIni, Blank());
+            Set(varSalKgCalc, Blank());
+            Reset(txtSalArticulo);
+            Reset(txtSalPrecio);
+            Reset(txtSalCantidad);
+            Reset(txtSalM1);
+            Reset(txtSalM2)
+        )
+    Children:
+      - recSalBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnSalVolver:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =If(
+                  IsEmpty(colSalLineas),
+                  Navigate(scrStock),
+                  Notify("Hay líneas sin guardar. Guárdalas o quítalas antes de salir.", NotificationType.Warning)
+              )
+            PressedFill: =nfColorOscuro
+            Text: ="< Volver"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblSalTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Salida de material desde el stock"
+            Width: =600
+            X: =164
+      - btnSalGuardar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varSalGuardando || IsEmpty(colSalLineas), DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Una fila de ENTRADAS ALMACEN por línea (D-13, docs/modelo-datos.md): solo CANTIDADSALIDA, proveedor STOCK synergy,
+              // el último precio neto (DESCUENTO 0), el Job, el trabajador y el margen. El stock lo recalcula el flujo en un minuto.
+              If(
+                  IsBlank(dteSalFecha.SelectedDate),
+                  Notify("Elige la fecha", NotificationType.Error),
+                  Set(varSalGuardando, true);
+                  ForAll(
+                      colSalLineas As l,
+                      Patch(
+                          'ENTRADAS ALMACEN',
+                          Defaults('ENTRADAS ALMACEN'),
+                          {
+                              FECHA: dteSalFecha.SelectedDate,
+                              CODIGO: {Id: l.ArtId, Value: l.Codigo},
+                              CANTIDADSALIDA: l.Cantidad,
+                              PRECIO: l.Precio,
+                              DESCUENTO: 0,
+                              Campo1: l.Margen,
+                              PROVEEDOR: {Id: nfIdStockSynergy, Value: "STOCK synergy"},
+                              PROYECTO: {Id: l.JobId, Value: l.Job},
+                              TRABAJADOR: If(IsBlank(l.TrabId), Blank(), {Id: l.TrabId, Value: l.Trabajador}),
+                              EXTRADESCRIPCION: If(IsBlank(l.Extra), Blank(), l.Extra)
+                          }
+                      )
+                  );
+                  Set(varSalGuardando, false);
+                  If(
+                      IsEmpty(Errors('ENTRADAS ALMACEN')),
+                      Notify(
+                          CountRows(colSalLineas) & " salidas guardadas. El stock se actualiza en un minuto (pulsa Recargar en el stock).",
+                          NotificationType.Success
+                      );
+                      Clear(colSalLineas),
+                      Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error)
+                  )
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varSalGuardando, "Guardando…", "Guardar " & CountRows(colSalLineas) & " salidas")
+            Width: =220
+            X: =Parent.Width - 244
+            Y: =12
+      - lblSalFecha:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Fecha del parte *"
+            Width: =160
+            X: =24
+            Y: =72
+      - dteSalFecha:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =Today()
+            Height: =40
+            Width: =160
+            X: =24
+            Y: =92
+      - lblSalJob:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Job *"
+            Width: =120
+            X: =200
+            Y: =72
+      - txtSalJob:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varSalJobTexto, "")
+            DelayOutput: =true
+            Height: =40
+            HintText: ="Nº de Job"
+            OnChange: =Set(varSalJobConfirmado, Blank())
+            Width: =120
+            X: =200
+            Y: =92
+      - btnSalJob6969:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varSalJobTexto, nfJobTaller);
+              Set(varSalJobConfirmado, Blank());
+              Reset(txtSalJob)
+            PressedFill: =nfColorClaro
+            Text: ="6969"
+            Tooltip: |-
+              ="Material de uso de la empresa: gastos del taller (D-14)"
+            Width: =70
+            X: =326
+            Y: =92
+      - lblSalJobInfo:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtSalJob.Text))},
+                  If(IsBlank(j), nfColorError, j.ESTADO0 <> "ABIERTO", nfColorAviso, nfColorTextoSuave)
+              )
+            Height: =40
+            Size: =10
+            Text: |-
+              =With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtSalJob.Text))},
+                  If(
+                      IsBlank(Trim(txtSalJob.Text)), "",
+                      IsBlank(j), "No existe el Job " & Trim(txtSalJob.Text),
+                      j.QW & "  ·  " & j.Descripci_x00f3_n & "  ·  " & j.ESTADO0
+                  )
+              )
+            Tooltip: =Self.Text
+            Width: =360
+            X: =404
+            Y: =92
+      - lblSalTrabajador:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varSalTrabajador), nfColorTextoSuave, nfColorOscuro)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(IsBlank(varSalTrabajador), "Trabajador (quien lo saca)", "Trabajador: " & varSalTrabajador.Value)
+            Width: =280
+            X: =780
+            Y: =72
+      - txtSalTrabajador:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varSalTrabajador.Value, "")
+            Height: =40
+            HintText: ="Nombre"
+            OnChange: =Set(varSalTrabajador, Blank())
+            Width: =280
+            X: =780
+            Y: =92
+      - lblSalCabNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Proveedor STOCK synergy y último precio de compra (D-13)."
+            Width: =Parent.Width - 1076 - 24
+            X: =1076
+            Y: =92
+      - recSalLinea:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =If(varSalArticulo.Rho > 0 && !IsBlank(varSalArticulo.Forma.Value), 180, 132)
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =144
+      - lblSalArticulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varSalArticulo), nfColorTextoSuave, nfColorOscuro)
+            FontWeight: =If(IsBlank(varSalArticulo), FontWeight.Normal, FontWeight.Semibold)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(
+                  IsBlank(varSalArticulo), "Artículo * (código o concepto)",
+                  varSalArticulo.CODIGO & "  ·  stock " &
+                  Text(varSalArticulo.Stock, If(Mod(varSalArticulo.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & varSalArticulo.MEDIDA
+              )
+            Width: =320
+            X: =36
+            Y: =152
+      - txtSalArticulo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varSalArticulo), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varSalArticulo.CONCEPTO, "")
+            DelayOutput: =true
+            Height: =40
+            HintText: ="Código o parte del concepto"
+            OnChange: |-
+              =Set(varSalArticulo, Blank());
+              Set(varSalKgCalc, Blank())
+            Width: =320
+            X: =36
+            Y: =172
+      - lblSalCantidad:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: =If(IsBlank(varSalArticulo), "Cantidad *", "Cantidad (" & varSalArticulo.MEDIDA & ") *")
+            Width: =110
+            X: =368
+            Y: =152
+      - txtSalCantidad:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(IsBlank(varSalKgCalc), "", Text(varSalKgCalc, If(Mod(varSalKgCalc, 1) = 0, "#0", "#0.###"), "es-ES"))
+            Height: =40
+            Width: =110
+            X: =368
+            Y: =172
+      - lblSalPrecio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(!IsBlank(varSalArticulo) && IsBlank(varSalArticulo.UltimoPrecio), nfColorAviso, nfColorTextoSuave)
+            Height: =20
+            Size: =10
+            Text: |-
+              =If(!IsBlank(varSalArticulo) && IsBlank(varSalArticulo.UltimoPrecio), "Precio * (sin compras: escríbelo)", "Precio neto *")
+            Width: =200
+            X: =490
+            Y: =152
+      - txtSalPrecio:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(IsBlank(varSalArticulo.UltimoPrecio), "", Text(varSalArticulo.UltimoPrecio, "#0.00##", "es-ES"))
+            Height: =40
+            Tooltip: ="Último precio de compra neto (sin contar STOCK synergy). Se puede corregir"
+            Width: =110
+            X: =490
+            Y: =172
+      - lblSalMargen:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Margen %"
+            Width: =70
+            X: =612
+            Y: =152
+      - txtSalMargen:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Text(nfMargen * 100)
+            Height: =40
+            Width: =70
+            X: =612
+            Y: =172
+      - lblSalExtra:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =20
+            Size: =10
+            Text: ="Extra descripción"
+            Width: =200
+            X: =694
+            Y: =152
+      - txtSalExtra:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            Width: =Parent.Width - 694 - 240
+            X: =694
+            Y: =172
+      - btnSalAnadir:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Valida la línea y prepara los avisos (D-1, D-6). Si hay alguno, pide confirmación antes de añadirla.
+              // Stock después = stock actual − lo que ya hay en otras líneas de este artículo − esta cantidad.
+              Set(varSalJobInfo, LookUp(PROYECTOS, Job_x0020_ = Trim(txtSalJob.Text)));
+              With(
+                  {
+                      cant: Value(txtSalCantidad.Text, "es-ES"),
+                      precio: Value(txtSalPrecio.Text, "es-ES"),
+                      margen: Coalesce(Value(txtSalMargen.Text, "es-ES"), nfMargen * 100) / 100
+                  },
+                  If(
+                      IsBlank(varSalJobInfo),
+                      Notify("Escribe un Job que exista", NotificationType.Error),
+                      IsBlank(varSalArticulo),
+                      Notify("Elige el artículo de la lista", NotificationType.Error),
+                      IsBlank(cant) || cant <= 0,
+                      Notify("Escribe la cantidad", NotificationType.Error),
+                      IsBlank(precio) || precio < 0,
+                      Notify("Escribe el precio", NotificationType.Error),
+                      With(
+                          {
+                              despues: varSalArticulo.Stock - Sum(Filter(colSalLineas, ArtId = varSalArticulo.ID), Cantidad) - cant
+                          },
+                          Set(varSalNum, varSalNum + 1);
+                          Set(
+                              varSalLineaPend,
+                              {
+                                  Num: varSalNum,
+                                  ArtId: varSalArticulo.ID,
+                                  Codigo: varSalArticulo.CODIGO,
+                                  Concepto: varSalArticulo.CONCEPTO,
+                                  Medida: varSalArticulo.MEDIDA,
+                                  Cantidad: cant,
+                                  Precio: precio,
+                                  Margen: margen,
+                                  JobId: varSalJobInfo.ID,
+                                  Job: varSalJobInfo.Job_x0020_,
+                                  TrabId: varSalTrabajador.Id,
+                                  Trabajador: varSalTrabajador.Value,
+                                  Extra: Trim(txtSalExtra.Text),
+                                  Despues: despues
+                              }
+                          );
+                          Set(
+                              varSalAvisos,
+                              Concat(
+                                  Filter(
+                                      Table(
+                                          {
+                                              t: "El Job " & varSalJobInfo.Job_x0020_ & " está en estado " & varSalJobInfo.ESTADO0 &
+                                                  ". Revisa si ya está facturado.",
+                                              ver: varSalJobInfo.ESTADO0 <> "ABIERTO" && varSalJobConfirmado <> varSalJobInfo.Job_x0020_
+                                          },
+                                          {
+                                              t: "El stock de " & varSalArticulo.CODIGO & " quedará en " &
+                                                  Text(despues, If(Mod(despues, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & varSalArticulo.MEDIDA &
+                                                  If(despues < 0, " (negativo, por los retales)", "") & ".",
+                                              ver: despues <= 0
+                                          },
+                                          {
+                                              t: "El stock de " & varSalArticulo.CODIGO & " quedará en el mínimo o por debajo (" &
+                                                  Text(varSalArticulo.StockMinimo, If(Mod(varSalArticulo.StockMinimo, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & ").",
+                                              ver: despues > 0 && !IsBlank(varSalArticulo.StockMinimo) && despues <= varSalArticulo.StockMinimo
+                                          }
+                                      ),
+                                      ver
+                                  ),
+                                  t,
+                                  Char(10)
+                              )
+                          );
+                          If(
+                              IsBlank(varSalAvisos),
+                              Collect(colSalLineas, varSalLineaPend);
+                              Set(varSalArticulo, Blank());
+                              Set(varSalKgCalc, Blank());
+                              Reset(txtSalArticulo);
+                              Reset(txtSalCantidad);
+                              Reset(txtSalPrecio);
+                              Reset(txtSalExtra),
+                              Set(varSalConfirmar, true)
+                          )
+                      )
+                  )
+              )
+            PressedFill: =nfColorOscuro
+            Text: ="+ Añadir línea"
+            Width: =180
+            X: =Parent.Width - 228
+            Y: =172
+      - lblSalCalc:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: |-
+              =Switch(
+                  varSalArticulo.Forma.Value,
+                  "CHAPA", "Pieza de chapa: espesor mm, largo × ancho m",
+                  "CILINDRO", "Trozo de cilindro: Ø mm, largo m",
+                  "Trozo de rectángulo: lados mm, largo m"
+              )
+            Visible: =varSalArticulo.Rho > 0 && !IsBlank(varSalArticulo.Forma.Value)
+            Width: =150
+            X: =36
+            Y: =224
+      - txtSalM1:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
+            Default: =If(IsBlank(varSalArticulo.Medida1), "", Text(varSalArticulo.Medida1, If(Mod(varSalArticulo.Medida1, 1) = 0, "#0", "#0.##"), "es-ES"))
+            Height: =40
+            HintText: =Switch(varSalArticulo.Forma.Value, "CHAPA", "espesor", "CILINDRO", "Ø", "lado 1")
+            Visible: =lblSalCalc.Visible
+            Width: =80
+            X: =192
+            Y: =224
+      - txtSalM2:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(Self.Text), nfColorAviso, nfColorBorde)
+            Default: =If(IsBlank(varSalArticulo.Medida2), "", Text(varSalArticulo.Medida2, If(Mod(varSalArticulo.Medida2, 1) = 0, "#0", "#0.##"), "es-ES"))
+            Height: =40
+            HintText: ="lado 2"
+            Visible: =lblSalCalc.Visible && varSalArticulo.Forma.Value = "RECTANGULO"
+            Width: =80
+            X: =278
+            Y: =224
+      - txtSalLargo:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="largo m"
+            Visible: =lblSalCalc.Visible
+            Width: =80
+            X: =364
+            Y: =224
+      - txtSalAncho:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="ancho m"
+            Visible: =lblSalCalc.Visible && varSalArticulo.Forma.Value = "CHAPA"
+            Width: =80
+            X: =450
+            Y: =224
+      - lblSalCalcKgNum:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              =// Oculta: kg de la pieza (D-4, D-21, D-22) con las medidas escritas, en formato en-US.
+              // Mismas fórmulas que PesoUnidad en scrStock.
+              With(
+                  {
+                      m1: Value(txtSalM1.Text, "es-ES"), m2: Value(txtSalM2.Text, "es-ES"),
+                      l: Value(txtSalLargo.Text, "es-ES"), a: Value(txtSalAncho.Text, "es-ES"), r: varSalArticulo.Rho
+                  },
+                  Text(
+                      Coalesce(
+                          Switch(
+                              varSalArticulo.Forma.Value,
+                              "CHAPA", m1 * r * l * a,
+                              "CILINDRO", Pi() / 4 * m1 ^ 2 * r / 1000 * l,
+                              "RECTANGULO", m1 * m2 * r / 1000 * l
+                          ),
+                          0
+                      ),
+                      "0.######", "en-US"
+                  )
+              )
+            Visible: =false
+            Width: =10
+            X: =0
+            Y: =0
+      - lblSalCalcKg:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =11
+            Text: |-
+              =If(
+                  Value(lblSalCalcKgNum.Text, "en-US") > 0,
+                  "= " & Text(Value(lblSalCalcKgNum.Text, "en-US"), "#,##0.00", "es-ES") & " kg",
+                  ""
+              )
+            Visible: =lblSalCalc.Visible
+            Width: =130
+            X: =540
+            Y: =224
+      - btnSalUsarKg:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(Value(lblSalCalcKgNum.Text, "en-US") > 0, DisplayMode.Edit, DisplayMode.Disabled)
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Pasa los kg calculados a la cantidad (redondeados a 3 decimales)
+              Set(varSalKgCalc, Round(Value(lblSalCalcKgNum.Text, "en-US"), 3));
+              Reset(txtSalCantidad)
+            PressedFill: =nfColorClaro
+            Text: ="Usar en cantidad"
+            Visible: =lblSalCalc.Visible
+            Width: =150
+            X: =676
+            Y: =224
+      - lblSalCabArticulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Artículo"
+            Width: =galSalLineas.TemplateWidth - 860
+            X: =galSalLineas.X + 12
+            Y: =recSalLinea.Y + recSalLinea.Height + 4
+      - lblSalCabCantidad:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Cantidad  ·  stock después"
+            Width: =180
+            X: =galSalLineas.X + galSalLineas.TemplateWidth - 840
+            Y: =lblSalCabArticulo.Y
+      - lblSalCabPrecio:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Precio  ·  coste"
+            Width: =150
+            X: =galSalLineas.X + galSalLineas.TemplateWidth - 650
+            Y: =lblSalCabArticulo.Y
+      - lblSalCabJob:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Job  ·  trabajador  ·  margen  ·  extra"
+            Width: =440
+            X: =galSalLineas.X + galSalLineas.TemplateWidth - 490
+            Y: =lblSalCabArticulo.Y
+      - galSalLineas:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - Self.Y - 52
+            Items: =colSalLineas
+            TemplatePadding: =0
+            TemplateSize: =48
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =lblSalCabArticulo.Y + 28
+          Children:
+            - lblSalFilaArticulo:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =ThisItem.Codigo & Char(10) & ThisItem.Concepto
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth - 860
+                  X: =12
+            - lblSalFilaCantidad:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =If(ThisItem.Despues < 0, nfColorError, nfColorTexto)
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: |-
+                    =Text(ThisItem.Cantidad, If(Mod(ThisItem.Cantidad, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.Medida &
+                    Char(10) & "quedan " & Text(ThisItem.Despues, If(Mod(ThisItem.Despues, 1) = 0, "#,##0", "#,##0.###"), "es-ES")
+                  Width: =180
+                  X: =Parent.TemplateWidth - 840
+            - lblSalFilaPrecio:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    =Text(ThisItem.Precio, "#,##0.00## €", "es-ES") & Char(10) & Text(ThisItem.Cantidad * ThisItem.Precio, "#,##0.00 €", "es-ES")
+                  Width: =150
+                  X: =Parent.TemplateWidth - 650
+            - lblSalFilaJob:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTextoSuave
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: |-
+                    ="Job " & ThisItem.Job & If(IsBlank(ThisItem.Trabajador), "", " · " & ThisItem.Trabajador) &
+                    "  ·  " & Text(ThisItem.Margen * 100, If(Mod(ThisItem.Margen * 100, 1) = 0, "#0", "#0.##"), "es-ES") & " %" &
+                    If(IsBlank(ThisItem.Extra), "", Char(10) & ThisItem.Extra)
+                  Tooltip: =Self.Text
+                  Width: =440
+                  X: =Parent.TemplateWidth - 490
+            - icoSalFilaQuitar:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =nfColorError
+                  Height: =32
+                  Icon: =Icon.Cancel
+                  OnSelect: =Remove(colSalLineas, ThisItem)
+                  PaddingBottom: =6
+                  PaddingLeft: =6
+                  PaddingRight: =6
+                  PaddingTop: =6
+                  Tooltip: ="Quitar esta línea (todavía no está guardada)"
+                  Width: =32
+                  X: =Parent.TemplateWidth - 44
+                  Y: =8
+            - recSalFilaSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblSalTotal:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =12
+            Text: |-
+              =CountRows(colSalLineas) & " líneas  ·  Coste " & Text(Sum(colSalLineas, Cantidad * Precio), "#,##0.00 €", "es-ES")
+            Width: =600
+            X: =24
+            Y: =Parent.Height - 46
+      - galSalArticulos:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 36 + 2
+            Items: |-
+              =FirstN(
+                  Sort(
+                      Filter(
+                          colArticulos,
+                          !Oculto,
+                          StartsWith(CODIGO, Trim(txtSalArticulo.Text)) || Lower(Trim(txtSalArticulo.Text)) in Lower(CONCEPTO)
+                      ),
+                      CONCEPTO
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =36
+            Visible: =IsBlank(varSalArticulo) && Len(Trim(txtSalArticulo.Text)) >= 2
+            Width: =560
+            X: =36
+            Y: =214
+          Children:
+            - lblSalArticuloSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varSalArticulo, ThisItem);
+                    Set(varSalKgCalc, Blank());
+                    Reset(txtSalArticulo);
+                    Reset(txtSalPrecio);
+                    Reset(txtSalCantidad);
+                    Reset(txtSalM1);
+                    Reset(txtSalM2)
+                  PaddingLeft: =10
+                  Size: =10
+                  Text: |-
+                    =ThisItem.CODIGO & "  ·  " & ThisItem.CONCEPTO & "  ·  stock " &
+                    Text(ThisItem.Stock, If(Mod(ThisItem.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.MEDIDA
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth
+      - galSalTrabajadores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Trabajadores del lookup TRABAJADOR (PRECIOS HORAS): solo el nombre, nunca otras columnas
+              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.TRABAJADOR), Lower(Trim(txtSalTrabajador.Text)) in Lower(Value)), Value), 6)
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =IsBlank(varSalTrabajador) && Len(Trim(txtSalTrabajador.Text)) >= 2
+            Width: =280
+            X: =780
+            Y: =134
+          Children:
+            - lblSalTrabajadorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varSalTrabajador, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtSalTrabajador)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - recSalConfirmarFondo:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =RGBA(0, 0, 0, 0.35)
+            Height: =Parent.Height
+            Visible: =varSalConfirmar
+            Width: =Parent.Width
+      - recSalConfirmar:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorAviso
+            BorderThickness: =2
+            Fill: =nfBlanco
+            Height: =240
+            Visible: =varSalConfirmar
+            Width: =600
+            X: =(Parent.Width - 600) / 2
+            Y: =(Parent.Height - 240) / 2
+      - lblSalConfirmar:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            Height: =150
+            Size: =12
+            Text: =varSalAvisos & Char(10) & Char(10) & "¿Añadir la línea igualmente?"
+            Visible: =varSalConfirmar
+            Width: =560
+            X: =recSalConfirmar.X + 20
+            Y: =recSalConfirmar.Y + 16
+      - btnSalConfirmarNo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Set(varSalConfirmar, false)
+            PressedFill: =nfColorClaro
+            Text: ="No"
+            Visible: =varSalConfirmar
+            Width: =120
+            X: =recSalConfirmar.X + 320
+            Y: =recSalConfirmar.Y + 180
+      - btnSalConfirmarSi:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            Fill: =nfColorAviso
+            Height: =40
+            HoverFill: =ColorFade(nfColorAviso, -15%)
+            OnSelect: |-
+              =// El aviso de Job no ABIERTO no se repite en las líneas siguientes del mismo Job
+              Set(varSalJobConfirmado, varSalLineaPend.Job);
+              Collect(colSalLineas, varSalLineaPend);
+              Set(varSalConfirmar, false);
+              Set(varSalArticulo, Blank());
+              Set(varSalKgCalc, Blank());
+              Reset(txtSalArticulo);
+              Reset(txtSalCantidad);
+              Reset(txtSalPrecio);
+              Reset(txtSalExtra)
+            PressedFill: =nfColorAviso
+            Text: ="Sí, añadir"
+            Visible: =varSalConfirmar
+            Width: =120
+            X: =recSalConfirmar.X + 456
+            Y: =recSalConfirmar.Y + 180

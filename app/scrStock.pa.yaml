@@ -183,6 +183,23 @@ Screens:
             Width: =140
             X: =Parent.Width - 752
             Y: =12
+      - btnStoSalida:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Navigate(scrSalida)
+            PressedFill: =nfColorClaro
+            Text: ="− Salida"
+            Tooltip: ="Sacar material del stock a un Job (CU-05)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 904
+            Y: =12
       - txtStoBuscar:
           Control: Classic/TextInput@2.3.2
           Properties:
