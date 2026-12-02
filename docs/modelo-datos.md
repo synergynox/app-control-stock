@@ -11,7 +11,7 @@ Columnas que lee y escribe la app, columnas y listas nuevas, y fórmulas. La est
 | ARTICULOS ALMACEN | Catálogo, stock guardado y datos de planchas y macizos | App (alta y edición) y flujo StockTotales (stock y precio) |
 | ENTRADAS ALMACEN | Movimientos de entrada y salida | App (filas nuevas, nº de factura y precio) |
 | PROYECTOS | Elegir el Job y comprobar `ESTADO0` | No |
-| PROVEEDORES | Elegir el proveedor | No |
+| PROVEEDORES | Elegir el proveedor y proponer su descuento | App: solo alta con nombre y `% DESCUENTO POR DEFECTO` en %, 10 = 10 % (D-24) |
 | PRECIOS HORAS | Elegir el trabajador (solo `NOMBRE`) | No |
 | MATERIALES (nueva) | Peso específico por material | Negocio, a mano |
 | ADMIN ALMACEN (nueva) | Permisos | Negocio, a mano |

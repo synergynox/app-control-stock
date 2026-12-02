@@ -13,7 +13,8 @@
 **Listas:**
 - `ARTICULOS ALMACEN` (lectura y escritura).
 - `ENTRADAS ALMACEN` (lectura y escritura). La comparte con App Taller.
-- `PROYECTOS`, `PROVEEDORES` y `PRECIOS HORAS` (solo lectura).
+- `PROYECTOS` y `PRECIOS HORAS` (solo lectura).
+- `PROVEEDORES` (lectura; la app solo da de alta proveedores con nombre y descuento, D-24).
 - Listas nuevas: `MATERIALES` y `ADMIN ALMACEN`.
 
 El stock y el último precio de cada artículo los guarda en `ARTICULOS ALMACEN` el flujo `StockTotales…` (D-15). La app no los calcula sobre las 32.000 filas de movimientos.

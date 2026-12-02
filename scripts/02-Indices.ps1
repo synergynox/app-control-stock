@@ -9,6 +9,7 @@
       - ENTRADAS ALMACEN.CODIGO      (lookup → ARTICULOS ALMACEN)
       - ENTRADAS ALMACEN.PROVEEDOR   (lookup → PROVEEDORES)
       - ENTRADAS ALMACEN.PROYECTO    (JOB NUMBER; ya la indexó APP TALLER/scripts/03-Indices.ps1)
+      - ENTRADAS ALMACEN.ALBARAN y N_x00ba_FACTURA (Nº FACTURA), para el buscador general (D-26)
     Un índice no cambia columnas ni datos, así que no afecta a App Taller. Lo que ya está
     indexado no se toca. Sin -Confirmar solo muestra lo que haría.
     En listas grandes SharePoint crea el índice en segundo plano: vuelve a lanzar el script
@@ -30,6 +31,8 @@ $indices = @(
     @{ Lista = 'ENTRADAS ALMACEN'; Campo = 'CODIGO' }
     @{ Lista = 'ENTRADAS ALMACEN'; Campo = 'PROVEEDOR' }
     @{ Lista = 'ENTRADAS ALMACEN'; Campo = 'PROYECTO' }
+    @{ Lista = 'ENTRADAS ALMACEN'; Campo = 'ALBARAN' }          # búsqueda general (D-26), creado a mano
+    @{ Lista = 'ENTRADAS ALMACEN'; Campo = 'N_x00ba_FACTURA' }  # búsqueda general (D-26), creado a mano
 )
 
 $pendientes = 0

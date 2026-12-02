@@ -19,7 +19,7 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-1.1 | Filtrar por lugar `JUMEC` y por un grupo | Solo salen los artículos de ese lugar y grupo |
 | V-1.2 | Artículo con stock negativo, otro ≤ mínimo, otro con stock 0 sin mínimo y otro positivo sin mínimo | Rojo, naranja, gris y normal (D-20) |
 | V-1.3 | Chapa de hierro de 5 mm con 393,7 kg, y cilindro de inox de Ø50 con 157,1 kg | Equivalencias de 10 m² y 10 m (D-21) |
-| V-1.8 | Ficha de un artículo genérico (`5005` macizo inox 316 redondo): escribir Ø 50 mm y 15,71 kg | La calculadora da 15,71 kg/m y 1,00 m (D-22) |
+| V-1.8 | Ficha de un artículo genérico (`5005` macizo inox 316 redondo): escribir Ø 50 mm y 15,71 kg | La calculadora da 15,71 kg/m y 1.000 mm (D-27, D-22) |
 | V-1.4 | Historial de un artículo, filtrado por proveedor | Solo compras de ese proveedor, sin STOCK synergy |
 | V-1.5 | Entrar con una cuenta que no está en ADMIN ALMACEN | No hay botones de alta, entrada, salida, albaranes ni regularizar |
 | V-1.6 | Buscar por el Job 6969 y por Astilleros de Mallorca (más de 3.000 filas) en los últimos 3 meses | Salen todas las filas, sin aviso de delegación ni de umbral. STOCK synergy no está en la lista de proveedores |
@@ -36,9 +36,12 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.4 | Salida de 50 desde stock | Proveedor STOCK synergy, último precio, stock −50 |
 | V-2.5 | Salida a un Job CERRADO o PREFACTURADO | Aviso; guarda tras confirmar |
 | V-2.6 | Salida que deja el stock en negativo | Aviso; guarda tras confirmar; stock negativo |
-| V-2.7 | Salida de chapa por medida (1 × 0,5 m, 5 mm, hierro) | 19,69 kg |
+| V-2.7 | Salida de chapa por medida (1000 × 500 mm, 5 mm, hierro) | 19,69 kg (D-27) |
 | V-2.8 | Asignar factura a dos albaranes de un proveedor | Todas sus filas tienen el nº de factura; los de otros proveedores no cambian |
 | V-2.9 | Abrir un movimiento guardado | No hay botón de borrar y no se puede cambiar el artículo |
+| V-2.10 | En una entrada, «+» junto al proveedor: escribir «suinbal» | Salen los parecidos; con el nombre exacto de uno existente no deja crearlo. Uno nuevo se crea y queda elegido en la entrada (D-24) |
+| V-2.11 | Lápiz de un movimiento de prueba: cambiar la cantidad | Se guarda; al minuto el stock del artículo refleja el cambio. El artículo no se puede cambiar (D-25) |
+| V-2.12 | Buscar movimientos > General: un nº de albarán, un nº de factura y un Job | Salen sus filas, sin error de umbral (necesita T-18). Al escribir parte de un concepto salen los artículos (D-26) |
 
 ## Fase 3 · Recuento
 

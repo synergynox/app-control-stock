@@ -358,7 +358,7 @@ Screens:
                   {p: Value(lblArtCalcPesoNum.Text, "en-US")},
                   If(
                       IsBlank(txtArtKg.Text) || p <= 0, "",
-                      // Medidas en mm (D-24): chapa en m² (una superficie en mm² serían números enormes); cilindro y rectángulo en mm de largo
+                      // Medidas en mm (D-27): chapa en m² (una superficie en mm² serían números enormes); cilindro y rectángulo en mm de largo
                       If(
                           varArticulo.Forma.Value = "CHAPA",
                           "= " & Text(Value(txtArtKg.Text, "es-ES") / p, "#,##0.00", "es-ES") & " m²",

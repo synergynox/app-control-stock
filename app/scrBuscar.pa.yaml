@@ -2,7 +2,7 @@ Screens:
   scrBuscar:
     Properties:
       Fill: =nfColorFondo
-      OnVisible: =If(IsBlank(varBusModo), Set(varBusModo, "Proveedor"))
+      OnVisible: =If(IsBlank(varBusModo), Set(varBusModo, "General"))
     Children:
       - recBusBarra:
           Control: Rectangle@2.3.0
@@ -34,6 +34,49 @@ Screens:
             Text: ="Buscar movimientos"
             Width: =400
             X: =164
+      - btnBusModoGeneral:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varBusModo = "General", nfColorOscuro, nfColorBorde)
+            Color: =If(varBusModo = "General", nfBlanco, nfColorOscuro)
+            Fill: =If(varBusModo = "General", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varBusModo = "General", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varBusModo = "General", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: |-
+              =Set(varBusModo, "General");
+              Clear(colBusMovs)
+            PressedFill: =nfColorClaro
+            Text: ="General"
+            Tooltip: ="Un número de albarán, de factura o de Job, o un artículo por código o concepto"
+            Width: =120
+            X: =24
+            Y: =80
+      - txtBusGeneral:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            DelayOutput: =true
+            Height: =40
+            HintText: ="Nº de albarán, factura o Job, o artículo"
+            OnChange: =Clear(colBusMovs)
+            Visible: =varBusModo = "General"
+            Width: =360
+            X: =404
+            Y: =80
+      - lblBusGeneralNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: |-
+              ="Albarán, factura y Job: el número exacto. Artículos: salen al escribir; clic para ver su ficha."
+            Visible: =varBusModo = "General"
+            Width: =Parent.Width - 776 - 184
+            X: =776
+            Y: =80
       - btnBusModoProveedor:
           Control: Classic/Button@2.2.0
           Properties:
@@ -48,8 +91,8 @@ Screens:
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
             Text: ="Por proveedor"
-            Width: =150
-            X: =24
+            Width: =120
+            X: =148
             Y: =80
       - btnBusModoJob:
           Control: Classic/Button@2.2.0
@@ -65,8 +108,8 @@ Screens:
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
             Text: ="Por Job"
-            Width: =150
-            X: =186
+            Width: =120
+            X: =272
             Y: =80
       - txtBusProveedor:
           Control: Classic/TextInput@2.3.2
@@ -80,7 +123,7 @@ Screens:
               Clear(colBusMovs)
             Visible: =varBusModo = "Proveedor"
             Width: =340
-            X: =360
+            X: =404
             Y: =80
       - lblBusProveedorElegido:
           Control: Label@2.5.1
@@ -99,7 +142,7 @@ Screens:
               )
             Visible: =varBusModo = "Proveedor" && !galBusProveedores.Visible
             Width: =340
-            X: =360
+            X: =404
             Y: =122
       - lblBusDesde:
           Control: Label@2.5.1
@@ -111,7 +154,7 @@ Screens:
             Text: ="Desde"
             Visible: =varBusModo = "Proveedor"
             Width: =50
-            X: =712
+            X: =756
             Y: =80
       - dteBusDesde:
           Control: Classic/DatePicker@2.6.0
@@ -121,7 +164,7 @@ Screens:
             Height: =40
             Visible: =varBusModo = "Proveedor"
             Width: =150
-            X: =766
+            X: =810
             Y: =80
       - lblBusHasta:
           Control: Label@2.5.1
@@ -133,7 +176,7 @@ Screens:
             Text: ="Hasta"
             Visible: =varBusModo = "Proveedor"
             Width: =50
-            X: =920
+            X: =964
             Y: =80
       - dteBusHasta:
           Control: Classic/DatePicker@2.6.0
@@ -143,7 +186,7 @@ Screens:
             Height: =40
             Visible: =varBusModo = "Proveedor"
             Width: =150
-            X: =974
+            X: =1018
             Y: =80
       - txtBusJob:
           Control: Classic/TextInput@2.3.2
@@ -155,7 +198,7 @@ Screens:
             OnChange: =Clear(colBusMovs)
             Visible: =varBusModo = "Job"
             Width: =220
-            X: =360
+            X: =404
             Y: =80
       - lblBusJobInfo:
           Control: Label@2.5.1
@@ -170,8 +213,8 @@ Screens:
               )
             Tooltip: =Self.Text
             Visible: =varBusModo = "Job"
-            Width: =Parent.Width - 592 - 184
-            X: =592
+            Width: =Parent.Width - 636 - 184
+            X: =636
             Y: =80
       - btnBusBuscar:
           Control: Classic/Button@2.2.0
@@ -181,7 +224,8 @@ Screens:
               =If(
                   varBusBuscando ||
                   (varBusModo = "Proveedor" && IsBlank(varBusProveedor)) ||
-                  (varBusModo = "Job" && IsBlank(Trim(txtBusJob.Text))),
+                  (varBusModo = "Job" && IsBlank(Trim(txtBusJob.Text))) ||
+                  (varBusModo = "General" && IsBlank(Trim(txtBusGeneral.Text))),
                   DisplayMode.Disabled, DisplayMode.Edit
               )
             Fill: =nfColorOscuro
@@ -194,6 +238,17 @@ Screens:
               // Por Job, todas las filas del Job (6969 tiene unas 1.800 a 30/11/2026).
               Set(varBusBuscando, true);
               If(
+                  varBusModo = "General",
+                  // Búsqueda general (D-26): el texto exacto como albarán, como factura y como Job, cada una delegable por su índice
+                  // (ALBARAN y N_x00ba_FACTURA indexadas a mano, PROYECTO ya lo estaba). Se juntan sin repetir filas.
+                  With(
+                      {t: Trim(txtBusGeneral.Text)},
+                      ClearCollect(colBusMovs, Filter('ENTRADAS ALMACEN', ALBARAN = t));
+                      Collect(colBusMovs, Filter(Filter('ENTRADAS ALMACEN', N_x00ba_FACTURA = t), !(ID in colBusMovs.ID)));
+                      Collect(colBusMovs, Filter(Filter('ENTRADAS ALMACEN', PROYECTO.Value = t), !(ID in colBusMovs.ID)));
+                      Set(varBusJob, LookUp(PROYECTOS, Job_x0020_ = t))
+                  );
+                  If(IsEmpty(colBusMovs), Notify("Ningún albarán, factura ni Job con «" & Trim(txtBusGeneral.Text) & "»", NotificationType.Information)),
                   varBusModo = "Proveedor",
                   ClearCollect(
                       colBusMovs,
@@ -246,7 +301,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varBusModo = "Proveedor", "Albarán / factura  ·  Job", "Proveedor  ·  trabajador")
+            Text: =If(varBusModo = "Job", "Proveedor  ·  trabajador", "Albarán / factura  ·  Job  ·  proveedor")
             Width: =220
             X: =galBusMovs.X + galBusMovs.TemplateWidth - 712
             Y: =132
@@ -258,7 +313,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varBusModo = "Proveedor", "Entrada / salida", "Cantidad")
+            Text: =If(varBusModo = "Job", "Cantidad", "Entrada / salida")
             Width: =110
             X: =galBusMovs.X + galBusMovs.TemplateWidth - 484
             Y: =132
@@ -355,9 +410,10 @@ Screens:
                   Size: =10
                   Text: |-
                     =If(
-                        varBusModo = "Proveedor",
+                        varBusModo <> "Job",
                         Coalesce(ThisItem.ALBARAN, "—") & " / " & Coalesce(ThisItem.N_x00ba_FACTURA, "sin factura") &
-                            Char(10) & If(IsBlank(ThisItem.PROYECTO.Value), "almacén", "Job " & ThisItem.PROYECTO.Value),
+                            Char(10) & If(IsBlank(ThisItem.PROYECTO.Value), "almacén", "Job " & ThisItem.PROYECTO.Value) &
+                            If(varBusModo = "General", "  ·  " & ThisItem.PROVEEDOR.Value, ""),
                         ThisItem.PROVEEDOR.Value & Char(10) & Coalesce(ThisItem.TRABAJADOR.Value, "")
                     )
                   Tooltip: =Self.Text
@@ -372,7 +428,7 @@ Screens:
                   Size: =11
                   Text: |-
                     =If(
-                        varBusModo = "Proveedor",
+                        varBusModo <> "Job",
                         Text(Coalesce(ThisItem.CANTIDAD, 0), If(Mod(Coalesce(ThisItem.CANTIDAD, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " / " & Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES"),
                         Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES")
                     )
@@ -493,7 +549,7 @@ Screens:
             TemplateSize: =32
             Visible: =varBusModo = "Proveedor" && IsBlank(varBusProveedor) && Len(Trim(txtBusProveedor.Text)) >= 2
             Width: =340
-            X: =360
+            X: =404
             Y: =122
           Children:
             - lblBusSugerencia:
@@ -509,4 +565,46 @@ Screens:
                   PaddingLeft: =10
                   Size: =11
                   Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - galBusArticulos:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 36 + 2
+            Items: |-
+              =// Artículos por código o concepto (colArticulos, en memoria); clic para abrir su ficha
+              FirstN(
+                  Sort(
+                      Filter(
+                          colArticulos,
+                          StartsWith(CODIGO, Trim(txtBusGeneral.Text)) || Lower(Trim(txtBusGeneral.Text)) in Lower(CONCEPTO)
+                      ),
+                      CONCEPTO
+                  ),
+                  8
+              )
+            TemplatePadding: =0
+            TemplateSize: =36
+            Visible: =varBusModo = "General" && IsEmpty(colBusMovs) && Len(Trim(txtBusGeneral.Text)) >= 2 && CountRows(Self.AllItems) > 0
+            Width: =560
+            X: =404
+            Y: =122
+          Children:
+            - lblBusArticuloSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varArticulo, ThisItem);
+                    Navigate(scrArticulo)
+                  PaddingLeft: =10
+                  Size: =10
+                  Text: |-
+                    ="Artículo  ·  " & ThisItem.CODIGO & "  ·  " & ThisItem.CONCEPTO & "  ·  stock " &
+                    Text(ThisItem.Stock, If(Mod(ThisItem.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.MEDIDA
+                  Tooltip: =Self.Text
                   Width: =Parent.TemplateWidth
