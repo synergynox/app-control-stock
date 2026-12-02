@@ -90,7 +90,7 @@ Screens:
               =Set(varBusModo, "Proveedor");
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
-            Text: ="Por proveedor"
+            Text: ="Proveedor"
             Width: =120
             X: =148
             Y: =80
@@ -107,7 +107,7 @@ Screens:
               =Set(varBusModo, "Job");
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
-            Text: ="Por Job"
+            Text: ="Job"
             Width: =120
             X: =272
             Y: =80
@@ -244,8 +244,13 @@ Screens:
                   With(
                       {t: Trim(txtBusGeneral.Text)},
                       ClearCollect(colBusMovs, Filter('ENTRADAS ALMACEN', ALBARAN = t));
-                      Collect(colBusMovs, Filter(Filter('ENTRADAS ALMACEN', N_x00ba_FACTURA = t), !(ID in colBusMovs.ID)));
-                      Collect(colBusMovs, Filter(Filter('ENTRADAS ALMACEN', PROYECTO.Value = t), !(ID in colBusMovs.ID)));
+                      // Factura y Job: primero a una colección temporal (consulta delegable) y después, en memoria, sin las filas
+                      // que ya estaban. Un Filter con «!» sobre la lista no se delega (SharePoint no admite Not).
+                      ClearCollect(colBusTmp, Filter('ENTRADAS ALMACEN', N_x00ba_FACTURA = t));
+                      Collect(colBusMovs, Filter(colBusTmp, !(ID in colBusMovs.ID)));
+                      ClearCollect(colBusTmp, Filter('ENTRADAS ALMACEN', PROYECTO.Value = t));
+                      Collect(colBusMovs, Filter(colBusTmp, !(ID in colBusMovs.ID)));
+                      Clear(colBusTmp);
                       Set(varBusJob, LookUp(PROYECTOS, Job_x0020_ = t))
                   );
                   If(IsEmpty(colBusMovs), Notify("Ningún albarán, factura ni Job con «" & Trim(txtBusGeneral.Text) & "»", NotificationType.Information)),
@@ -301,7 +306,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varBusModo = "Job", "Proveedor  ·  trabajador", "Albarán / factura  ·  Job  ·  proveedor")
+            Text: =If(varBusModo = "Job", "Proveedor · trabajador", "Albarán / factura · Job")
             Width: =220
             X: =galBusMovs.X + galBusMovs.TemplateWidth - 712
             Y: =132
