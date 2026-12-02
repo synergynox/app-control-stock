@@ -296,7 +296,7 @@ Screens:
             Size: =10
             Text: ="Venta"
             Visible: =varBusModo = "Job"
-            Width: =110
+            Width: =90
             X: =galBusMovs.X + galBusMovs.TemplateWidth - 130
             Y: =132
       - galBusMovs:
@@ -408,8 +408,27 @@ Screens:
                   Size: =11
                   Text: =Text(ThisItem.Venta, "#,##0.00 €", "es-ES")
                   Visible: =varBusModo = "Job"
-                  Width: =110
+                  Width: =90
                   X: =Parent.TemplateWidth - 130
+            - icoBusMovEditar:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =nfColorOscuro
+                  Height: =32
+                  Icon: =Icon.Edit
+                  OnSelect: |-
+                    =Set(varMov, ThisItem);
+                    Set(varMovVolver, "Buscar");
+                    Navigate(scrMovimiento)
+                  PaddingBottom: =6
+                  PaddingLeft: =6
+                  PaddingRight: =6
+                  PaddingTop: =6
+                  Tooltip: ="Editar este movimiento"
+                  Visible: =nfEsAdmin
+                  Width: =32
+                  X: =Parent.TemplateWidth - 38
+                  Y: =6
             - recBusFilaSeparador:
                 Control: Rectangle@2.3.0
                 Properties:

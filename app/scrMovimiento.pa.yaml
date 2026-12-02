@@ -1,0 +1,481 @@
+Screens:
+  scrMovimiento:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Editar un movimiento guardado (D-25). Solo administración. varMov: fila elegida; varMovVolver: "Articulo", "Buscar" o
+        // "Albaranes". Se relee de SharePoint para editar la versión actual.
+        // No se cambia el artículo ni se borra el movimiento (D-19): un error de artículo se corrige con una fila que compense.
+        Set(varMovReg, LookUp('ENTRADAS ALMACEN', ID = varMov.ID));
+        Set(varMovProveedor, If(IsBlank(varMovReg.PROVEEDOR.Id), Blank(), {Id: varMovReg.PROVEEDOR.Id, Value: varMovReg.PROVEEDOR.Value}));
+        Set(varMovTrabajador, If(IsBlank(varMovReg.TRABAJADOR.Id), Blank(), {Id: varMovReg.TRABAJADOR.Id, Value: varMovReg.TRABAJADOR.Value}));
+        Reset(dteMovFecha);
+        Reset(txtMovEntrada);
+        Reset(txtMovSalida);
+        Reset(txtMovPrecio);
+        Reset(txtMovDto);
+        Reset(txtMovMargen);
+        Reset(txtMovAlbaran);
+        Reset(txtMovFactura);
+        Reset(txtMovProveedor);
+        Reset(txtMovJob);
+        Reset(txtMovTrabajador);
+        Reset(txtMovExtra)
+    Children:
+      - recMovBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnMovCancelar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Switch(varMovVolver, "Buscar", Navigate(scrBuscar), "Albaranes", Navigate(scrAlbaranes), Navigate(scrArticulo))
+            PressedFill: =nfColorOscuro
+            Text: ="Cancelar"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblMovTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =18
+            Text: ="Editar movimiento  ·  " & varMovReg.CODIGO.Value & "  ·  " & LookUp(colArticulos, CODIGO = varMovReg.CODIGO.Value, CONCEPTO)
+            Width: =Parent.Width - 164 - 224
+            X: =164
+      - btnMovGuardar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varMovGuardando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Guarda todo menos CODIGO (D-19, D-25). El flujo StockTotales recalcula el stock y el último precio del artículo.
+              With(
+                  {
+                      ent: If(IsBlank(Trim(txtMovEntrada.Text)), Blank(), Value(txtMovEntrada.Text, "es-ES")),
+                      sal: If(IsBlank(Trim(txtMovSalida.Text)), Blank(), Value(txtMovSalida.Text, "es-ES")),
+                      precio: Value(txtMovPrecio.Text, "es-ES"),
+                      dto: Coalesce(Value(txtMovDto.Text, "es-ES"), 0) / 100,
+                      margen: Coalesce(Value(txtMovMargen.Text, "es-ES"), 0) / 100,
+                      job: If(IsBlank(Trim(txtMovJob.Text)), Blank(), LookUp(PROYECTOS, Job_x0020_ = Trim(txtMovJob.Text)))
+                  },
+                  If(
+                      Coalesce(ent, 0) <= 0 && Coalesce(sal, 0) <= 0,
+                      Notify("Escribe la cantidad de entrada, de salida o las dos", NotificationType.Error),
+                      Coalesce(ent, 0) < 0 || Coalesce(sal, 0) < 0,
+                      Notify("Las cantidades no pueden ser negativas: para corregir, usa la entrada o la salida contraria", NotificationType.Error),
+                      IsBlank(precio) || precio < 0,
+                      Notify("Escribe el precio", NotificationType.Error),
+                      dto < 0 || dto >= 1,
+                      Notify("El descuento tiene que estar entre 0 y 99 %", NotificationType.Error),
+                      IsBlank(varMovProveedor),
+                      Notify("Elige el proveedor", NotificationType.Error),
+                      !IsBlank(Trim(txtMovJob.Text)) && IsBlank(job),
+                      Notify("No existe el Job " & Trim(txtMovJob.Text), NotificationType.Error),
+                      IsBlank(dteMovFecha.SelectedDate),
+                      Notify("Elige la fecha", NotificationType.Error),
+                      Set(varMovGuardando, true);
+                      Set(
+                          varMovGuardado,
+                          Patch(
+                              'ENTRADAS ALMACEN',
+                              varMovReg,
+                              {
+                                  FECHA: dteMovFecha.SelectedDate,
+                                  CANTIDAD: ent,
+                                  CANTIDADSALIDA: sal,
+                                  PRECIO: precio,
+                                  DESCUENTO: dto,
+                                  Campo1: margen,
+                                  ALBARAN: If(IsBlank(Trim(txtMovAlbaran.Text)), Blank(), Trim(txtMovAlbaran.Text)),
+                                  N_x00ba_FACTURA: If(IsBlank(Trim(txtMovFactura.Text)), Blank(), Trim(txtMovFactura.Text)),
+                                  PROVEEDOR: {Id: varMovProveedor.Id, Value: varMovProveedor.Value},
+                                  PROYECTO: If(IsBlank(job), Blank(), {Id: job.ID, Value: job.Job_x0020_}),
+                                  TRABAJADOR: If(IsBlank(varMovTrabajador), Blank(), {Id: varMovTrabajador.Id, Value: varMovTrabajador.Value}),
+                                  EXTRADESCRIPCION: If(IsBlank(Trim(txtMovExtra.Text)), Blank(), Trim(txtMovExtra.Text))
+                              }
+                          )
+                      );
+                      Set(varMovGuardando, false);
+                      If(
+                          !IsEmpty(Errors('ENTRADAS ALMACEN')),
+                          Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error),
+                          Notify("Movimiento guardado. El stock se actualiza en un minuto.", NotificationType.Success);
+                          // Actualiza la lista de la pantalla de origen (scrArticulo vuelve a leer sus movimientos al entrar)
+                          If(
+                              varMovVolver = "Buscar",
+                              Patch(colBusMovs, LookUp(colBusMovs, ID = varMovGuardado.ID), varMovGuardado),
+                              varMovVolver = "Albaranes",
+                              If(
+                                  IsBlank(varMovGuardado.N_x00ba_FACTURA),
+                                  Patch(colAlbMovs, LookUp(colAlbMovs, ID = varMovGuardado.ID), varMovGuardado, {PrecioNuevo: Coalesce(varMovGuardado.PRECIO, 0)}),
+                                  RemoveIf(colAlbMovs, ID = varMovGuardado.ID)
+                              )
+                          );
+                          Switch(varMovVolver, "Buscar", Navigate(scrBuscar), "Albaranes", Navigate(scrAlbaranes), Navigate(scrArticulo))
+                      )
+                  )
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varMovGuardando, "Guardando…", "Guardar cambios")
+            Width: =200
+            X: =Parent.Width - 224
+            Y: =12
+      - recMovPanel:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 80 - 24
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =80
+      - lblMovFecha:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Fecha *"
+            Width: =160
+            X: =48
+            Y: =96
+      - dteMovFecha:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =varMovReg.FECHA
+            Height: =40
+            Width: =170
+            X: =48
+            Y: =120
+      - lblMovEntrada:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Cantidad entrada"
+            Width: =130
+            X: =240
+            Y: =96
+      - txtMovEntrada:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: |-
+              =If(IsBlank(varMovReg.CANTIDAD), "", Text(varMovReg.CANTIDAD, If(Mod(varMovReg.CANTIDAD, 1) = 0, "#0", "#0.###"), "es-ES"))
+            Height: =40
+            Width: =120
+            X: =240
+            Y: =120
+      - lblMovSalida:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Cantidad salida"
+            Width: =130
+            X: =380
+            Y: =96
+      - txtMovSalida:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: |-
+              =If(IsBlank(varMovReg.CANTIDADSALIDA), "", Text(varMovReg.CANTIDADSALIDA, If(Mod(varMovReg.CANTIDADSALIDA, 1) = 0, "#0", "#0.###"), "es-ES"))
+            Height: =40
+            Width: =120
+            X: =380
+            Y: =120
+      - lblMovPrecio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Precio *"
+            Width: =120
+            X: =520
+            Y: =96
+      - txtMovPrecio:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =If(IsBlank(varMovReg.PRECIO), "", Text(varMovReg.PRECIO, "#0.00##", "es-ES"))
+            Height: =40
+            Width: =120
+            X: =520
+            Y: =120
+      - lblMovDto:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Dto. %"
+            Width: =80
+            X: =660
+            Y: =96
+      - txtMovDto:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: |-
+              =If(Coalesce(varMovReg.DESCUENTO, 0) = 0, "", Text(varMovReg.DESCUENTO * 100, If(Mod(varMovReg.DESCUENTO * 100, 1) = 0, "#0", "#0.##"), "es-ES"))
+            Height: =40
+            Width: =80
+            X: =660
+            Y: =120
+      - lblMovMargen:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Margen %"
+            Width: =80
+            X: =760
+            Y: =96
+      - txtMovMargen:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: |-
+              =If(IsBlank(varMovReg.Campo1), "", Text(varMovReg.Campo1 * 100, If(Mod(varMovReg.Campo1 * 100, 1) = 0, "#0", "#0.##"), "es-ES"))
+            Height: =40
+            Width: =80
+            X: =760
+            Y: =120
+      - lblMovAlbaran:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Nº albarán"
+            Width: =170
+            X: =48
+            Y: =176
+      - txtMovAlbaran:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varMovReg.ALBARAN, "")
+            Height: =40
+            Width: =190
+            X: =48
+            Y: =200
+      - lblMovFactura:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Nº factura"
+            Width: =170
+            X: =256
+            Y: =176
+      - txtMovFactura:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varMovReg.N_x00ba_FACTURA, "")
+            Height: =40
+            Width: =190
+            X: =256
+            Y: =200
+      - lblMovProveedor:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varMovProveedor), nfColorAviso, nfColorOscuro)
+            Height: =24
+            Size: =10
+            Text: |-
+              =If(IsBlank(varMovProveedor), "Proveedor * (elige de la lista)", "Proveedor: " & varMovProveedor.Value)
+            Width: =320
+            X: =464
+            Y: =176
+      - txtMovProveedor:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(varMovProveedor), nfColorAviso, nfColorOscuro)
+            Default: =Coalesce(varMovProveedor.Value, "")
+            Height: =40
+            OnChange: =Set(varMovProveedor, Blank())
+            Width: =320
+            X: =464
+            Y: =200
+      - lblMovJob:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Job (vacío = almacén)"
+            Width: =170
+            X: =48
+            Y: =256
+      - txtMovJob:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varMovReg.PROYECTO.Value, "")
+            DelayOutput: =true
+            Height: =40
+            Width: =140
+            X: =48
+            Y: =280
+      - lblMovJobInfo:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtMovJob.Text))},
+                  If(IsBlank(j), nfColorError, j.ESTADO0 <> "ABIERTO", nfColorAviso, nfColorTextoSuave)
+              )
+            Height: =40
+            Size: =10
+            Text: |-
+              =With(
+                  {j: LookUp(PROYECTOS, Job_x0020_ = Trim(txtMovJob.Text))},
+                  If(
+                      IsBlank(Trim(txtMovJob.Text)), "",
+                      IsBlank(j), "No existe el Job " & Trim(txtMovJob.Text),
+                      j.QW & "  ·  " & j.Descripci_x00f3_n & "  ·  " & j.ESTADO0
+                  )
+              )
+            Tooltip: =Self.Text
+            Width: =400
+            X: =196
+            Y: =280
+      - lblMovTrabajador:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(IsBlank(varMovTrabajador), nfColorTextoSuave, nfColorOscuro)
+            Height: =24
+            Size: =10
+            Text: |-
+              =If(IsBlank(varMovTrabajador), "Trabajador", "Trabajador: " & varMovTrabajador.Value)
+            Width: =280
+            X: =612
+            Y: =256
+      - txtMovTrabajador:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varMovTrabajador.Value, "")
+            Height: =40
+            OnChange: =Set(varMovTrabajador, Blank())
+            Width: =280
+            X: =612
+            Y: =280
+      - lblMovExtra:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Extra descripción"
+            Width: =200
+            X: =48
+            Y: =336
+      - txtMovExtra:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =Coalesce(varMovReg.EXTRADESCRIPCION, "")
+            Height: =40
+            Width: =Parent.Width - 96
+            X: =48
+            Y: =360
+      - lblMovNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =80
+            Size: =10
+            Text: |-
+              ="El artículo no se puede cambiar y el movimiento no se borra (D-19). Si el artículo está mal, " &
+              "deja este movimiento y mete otro que lo compense (por ejemplo una entrada de 10 para anular una salida de 10), " &
+              "con «Corrección de la fila del dd/mm/aaaa» en la extra descripción." & Char(10) &
+              "Compra directa a un Job: entrada y salida iguales con el Job. Salida desde stock: solo salida, proveedor STOCK synergy."
+            Width: =Parent.Width - 96
+            X: =48
+            Y: =420
+      - galMovProveedores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Aquí sí sale STOCK synergy: es el proveedor de las salidas desde stock (D-13)
+              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Lower(Trim(txtMovProveedor.Text)) in Lower(Value)), Value), 8)
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =IsBlank(varMovProveedor) && Len(Trim(txtMovProveedor.Text)) >= 2
+            Width: =320
+            X: =464
+            Y: =242
+          Children:
+            - lblMovProveedorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varMovProveedor, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtMovProveedor)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth
+      - galMovTrabajadores:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Trabajadores del lookup TRABAJADOR (PRECIOS HORAS): solo el nombre
+              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.TRABAJADOR), Lower(Trim(txtMovTrabajador.Text)) in Lower(Value)), Value), 6)
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =IsBlank(varMovTrabajador) && Len(Trim(txtMovTrabajador.Text)) >= 2
+            Width: =280
+            X: =612
+            Y: =322
+          Children:
+            - lblMovTrabajadorSug:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  OnSelect: |-
+                    =Set(varMovTrabajador, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    Reset(txtMovTrabajador)
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth

@@ -556,7 +556,7 @@ Screens:
             Height: =28
             Size: =10
             Text: ="Neto"
-            Width: =110
+            Width: =86
             X: =galArtMovs.X + galArtMovs.TemplateWidth - 126
             Y: =132
       - galArtMovs:
@@ -663,8 +663,27 @@ Screens:
                   Size: =11
                   Text: |-
                     =Text(Coalesce(ThisItem.PRECIO, 0) * (1 - Coalesce(ThisItem.DESCUENTO, 0)), "#,##0.00## €", "es-ES")
-                  Width: =110
+                  Width: =86
                   X: =Parent.TemplateWidth - 126
+            - icoArtMovEditar:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =nfColorOscuro
+                  Height: =32
+                  Icon: =Icon.Edit
+                  OnSelect: |-
+                    =Set(varMov, ThisItem);
+                    Set(varMovVolver, "Articulo");
+                    Navigate(scrMovimiento)
+                  PaddingBottom: =6
+                  PaddingLeft: =6
+                  PaddingRight: =6
+                  PaddingTop: =6
+                  Tooltip: ="Editar este movimiento"
+                  Visible: =nfEsAdmin
+                  Width: =32
+                  X: =Parent.TemplateWidth - 38
+                  Y: =6
             - recArtMovSeparador:
                 Control: Rectangle@2.3.0
                 Properties:
