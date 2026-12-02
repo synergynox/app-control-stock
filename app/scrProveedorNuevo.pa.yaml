@@ -158,7 +158,7 @@ Screens:
               =// Parecidos: los que contienen alguna palabra de 3 letras o más del nombre escrito
               If(
                   Len(Trim(txtProvNombre.Text)) < 3,
-                  Filter(colProvTodos, false),
+                  FirstN(colProvTodos, 0),
                   FirstN(
                       Sort(
                           Filter(
