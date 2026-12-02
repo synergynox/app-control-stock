@@ -5,6 +5,8 @@ Screens:
       OnVisible: |-
         =// Alta de proveedor (D-24): solo nombre y descuento por defecto. Se llega desde scrEntrada o scrAlbaranes
         // (varProvVolver = "Entrada" o "Albaranes") y al guardar se vuelve con el proveedor ya elegido.
+        // Proveedores en memoria (855 a 02/12/2026, menos de 2.000) para buscar los parecidos sin avisos de delegación
+        ClearCollect(colProvTodos, Choices('ENTRADAS ALMACEN'.PROVEEDOR));
         Reset(txtProvNombre);
         Reset(txtProvDto)
     Children:
@@ -156,11 +158,11 @@ Screens:
               =// Parecidos: los que contienen alguna palabra de 3 letras o más del nombre escrito
               If(
                   Len(Trim(txtProvNombre.Text)) < 3,
-                  Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), false),
+                  Filter(colProvTodos, false),
                   FirstN(
                       Sort(
                           Filter(
-                              Choices('ENTRADAS ALMACEN'.PROVEEDOR) As p,
+                              colProvTodos As p,
                               CountRows(
                                   Filter(
                                       Split(Lower(Trim(txtProvNombre.Text)), " ") As w,
