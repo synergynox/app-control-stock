@@ -4,7 +4,8 @@ Screens:
       Fill: =nfColorFondo
       OnVisible: |-
         =// Asignar el nº de factura a los albaranes de un proveedor (CU-06, D-10). Solo administración.
-        Clear(colAlbSel)
+        Clear(colAlbSel);
+        Reset(txtAlbProveedor)
     Children:
       - recAlbBarra:
           Control: Rectangle@2.3.0
@@ -59,8 +60,26 @@ Screens:
               =Set(varAlbProveedor, Blank());
               Clear(colAlbMovs);
               Clear(colAlbSel)
-            Width: =320
+            Width: =272
             X: =24
+            Y: =92
+      - btnAlbProveedorNuevo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varProvVolver, "Albaranes");
+              Navigate(scrProveedorNuevo)
+            PressedFill: =nfColorClaro
+            Text: ="+"
+            Tooltip: ="Crear un proveedor nuevo (si no aparece en la lista)"
+            Width: =44
+            X: =300
             Y: =92
       - lblAlbDesde:
           Control: Label@2.5.1

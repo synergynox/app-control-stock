@@ -1,0 +1,191 @@
+Screens:
+  scrProveedorNuevo:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Alta de proveedor (D-24): solo nombre y descuento por defecto. Se llega desde scrEntrada o scrAlbaranes
+        // (varProvVolver = "Entrada" o "Albaranes") y al guardar se vuelve con el proveedor ya elegido.
+        Reset(txtProvNombre);
+        Reset(txtProvDto)
+    Children:
+      - recProvBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnProvCancelar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =If(varProvVolver = "Albaranes", Navigate(scrAlbaranes), Navigate(scrEntrada))
+            PressedFill: =nfColorOscuro
+            Text: ="Cancelar"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblProvTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Nuevo proveedor"
+            Width: =600
+            X: =164
+      - btnProvGuardar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varProvGuardando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Los proveedores vienen de Contasimple (T-11): antes de crear se comprueba que no exista con el mismo nombre.
+              // '% DESCUENTO POR DEFECTO' (interno _x0025__x0020_DESCUENTO_x0020_PO, empieza por _ y Studio usa el visible)
+              // se guarda en tanto por ciento: 10 = 10 %.
+              With(
+                  {nombre: Trim(txtProvNombre.Text), dto: Value(txtProvDto.Text, "es-ES")},
+                  If(
+                      IsBlank(nombre),
+                      Notify("Escribe el nombre o la razón social", NotificationType.Error),
+                      !IsBlank(LookUp(PROVEEDORES, NOMBRE_x0020_O_x0020_RAZ_x00d3_N = nombre)),
+                      Notify("Ya existe un proveedor con ese nombre: elígelo en la lista", NotificationType.Error),
+                      !IsBlank(dto) && (dto < 0 || dto >= 100),
+                      Notify("El descuento tiene que estar entre 0 y 99", NotificationType.Error),
+                      Set(varProvGuardando, true);
+                      Set(
+                          varProvNuevo,
+                          Patch(PROVEEDORES, Defaults(PROVEEDORES), {NOMBRE_x0020_O_x0020_RAZ_x00d3_N: nombre, '% DESCUENTO POR DEFECTO': dto})
+                      );
+                      Set(varProvGuardando, false);
+                      If(
+                          !IsEmpty(Errors(PROVEEDORES)),
+                          Notify("No se ha podido guardar: " & First(Errors(PROVEEDORES)).Message, NotificationType.Error),
+                          Notify("Proveedor " & nombre & " creado", NotificationType.Success);
+                          If(
+                              varProvVolver = "Albaranes",
+                              Set(varAlbProveedor, {Id: varProvNuevo.ID, Value: nombre});
+                              Navigate(scrAlbaranes),
+                              Set(varEntProveedor, {Id: varProvNuevo.ID, Value: nombre});
+                              Set(varEntDtoProv, dto);
+                              Navigate(scrEntrada)
+                          )
+                      )
+                  )
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varProvGuardando, "Guardando…", "Crear proveedor")
+            Width: =200
+            X: =Parent.Width - 224
+            Y: =12
+      - lblProvNombre:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Nombre o razón social *"
+            Width: =400
+            X: =48
+            Y: =96
+      - txtProvNombre:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            DelayOutput: =true
+            Height: =40
+            HintText: ="Como aparece en la factura (por ejemplo SUINBAL C.B.)"
+            Width: =520
+            X: =48
+            Y: =120
+      - lblProvDto:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="Descuento por defecto %"
+            Width: =200
+            X: =592
+            Y: =96
+      - txtProvDto:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            Height: =40
+            HintText: ="0"
+            Tooltip: ="Se propondrá en las entradas de este proveedor"
+            Width: =120
+            X: =592
+            Y: =120
+      - lblProvParecidos:
+          Control: Label@2.5.1
+          Properties:
+            Color: =If(CountRows(galProvParecidos.AllItems) > 0, nfColorAviso, nfColorTextoSuave)
+            Height: =28
+            Size: =10
+            Text: |-
+              =If(
+                  Len(Trim(txtProvNombre.Text)) < 3, "Escribe el nombre: aquí saldrán los proveedores parecidos que ya existen.",
+                  CountRows(galProvParecidos.AllItems) = 0, "No hay ningún proveedor parecido.",
+                  "Ya existen proveedores parecidos. Si es uno de ellos, cancela y elígelo en la lista:"
+              )
+            Width: =800
+            X: =48
+            Y: =176
+      - galProvParecidos:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Min(10, Max(1, CountRows(Self.AllItems))) * 32 + 2
+            Items: |-
+              =// Parecidos: los que contienen alguna palabra de 3 letras o más del nombre escrito
+              If(
+                  Len(Trim(txtProvNombre.Text)) < 3,
+                  Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), false),
+                  FirstN(
+                      Sort(
+                          Filter(
+                              Choices('ENTRADAS ALMACEN'.PROVEEDOR) As p,
+                              CountRows(
+                                  Filter(
+                                      Split(Lower(Trim(txtProvNombre.Text)), " ") As w,
+                                      Len(w.Value) >= 3 && w.Value in Lower(p.Value)
+                                  )
+                              ) > 0
+                          ),
+                          Value
+                      ),
+                      10
+                  )
+              )
+            TemplatePadding: =0
+            TemplateSize: =32
+            Visible: =CountRows(Self.AllItems) > 0
+            Width: =520
+            X: =48
+            Y: =208
+          Children:
+            - lblProvParecido:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  PaddingLeft: =10
+                  Size: =11
+                  Text: =ThisItem.Value
+                  Width: =Parent.TemplateWidth

@@ -445,9 +445,9 @@ Screens:
             Text: |-
               =Switch(
                   varSalArticulo.Forma.Value,
-                  "CHAPA", "Pieza de chapa: espesor mm, largo × ancho m",
-                  "CILINDRO", "Trozo de cilindro: Ø mm, largo m",
-                  "Trozo de rectángulo: lados mm, largo m"
+                  "CHAPA", "Pieza de chapa: espesor, largo y ancho en mm",
+                  "CILINDRO", "Trozo de cilindro: Ø y largo en mm",
+                  "Trozo de rectángulo: lados y largo en mm"
               )
             Visible: =varSalArticulo.Rho > 0 && !IsBlank(varSalArticulo.Forma.Value)
             Width: =150
@@ -481,7 +481,7 @@ Screens:
             BorderColor: =nfColorBorde
             Default: =""
             Height: =40
-            HintText: ="largo m"
+            HintText: ="largo mm"
             Visible: =lblSalCalc.Visible
             Width: =80
             X: =364
@@ -492,7 +492,7 @@ Screens:
             BorderColor: =nfColorBorde
             Default: =""
             Height: =40
-            HintText: ="ancho m"
+            HintText: ="ancho mm"
             Visible: =lblSalCalc.Visible && varSalArticulo.Forma.Value = "CHAPA"
             Width: =80
             X: =450
@@ -506,7 +506,7 @@ Screens:
               With(
                   {
                       m1: Value(txtSalM1.Text, "es-ES"), m2: Value(txtSalM2.Text, "es-ES"),
-                      l: Value(txtSalLargo.Text, "es-ES"), a: Value(txtSalAncho.Text, "es-ES"), r: varSalArticulo.Rho
+                      l: Value(txtSalLargo.Text, "es-ES") / 1000, a: Value(txtSalAncho.Text, "es-ES") / 1000, r: varSalArticulo.Rho
                   },
                   Text(
                       Coalesce(

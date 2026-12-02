@@ -358,7 +358,12 @@ Screens:
                   {p: Value(lblArtCalcPesoNum.Text, "en-US")},
                   If(
                       IsBlank(txtArtKg.Text) || p <= 0, "",
-                      "= " & Text(Value(txtArtKg.Text, "es-ES") / p, "#,##0.00", "es-ES") & If(varArticulo.Forma.Value = "CHAPA", " m²", " m")
+                      // Medidas en mm (D-24): chapa en m² (una superficie en mm² serían números enormes); cilindro y rectángulo en mm de largo
+                      If(
+                          varArticulo.Forma.Value = "CHAPA",
+                          "= " & Text(Value(txtArtKg.Text, "es-ES") / p, "#,##0.00", "es-ES") & " m²",
+                          "= " & Text(Value(txtArtKg.Text, "es-ES") / p * 1000, "#,##0", "es-ES") & " mm"
+                      )
                   )
               )
             Visible: =lblArtCalcTitulo.Visible
@@ -371,7 +376,7 @@ Screens:
             Color: =nfColorTextoSuave
             Height: =36
             Size: =10
-            Text: ="Pieza (m)"
+            Text: ="Pieza (mm)"
             Visible: =lblArtCalcTitulo.Visible
             Width: =64
             X: =recArtPanel.X + 12
@@ -382,7 +387,7 @@ Screens:
             BorderColor: =nfColorBorde
             Default: =""
             Height: =36
-            HintText: ="largo m"
+            HintText: ="largo mm"
             Visible: =lblArtCalcTitulo.Visible
             Width: =90
             X: =recArtPanel.X + 76
@@ -393,7 +398,7 @@ Screens:
             BorderColor: =nfColorBorde
             Default: =""
             Height: =36
-            HintText: ="ancho m"
+            HintText: ="ancho mm"
             Visible: =lblArtCalcTitulo.Visible && varArticulo.Forma.Value = "CHAPA"
             Width: =80
             X: =recArtPanel.X + 172
@@ -411,7 +416,7 @@ Screens:
                   If(
                       p <= 0 || IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "CHAPA" && IsBlank(txtArtAncho.Text)), "",
                       "= " & Text(
-                          Value(txtArtLargo.Text, "es-ES") * If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES"), 1) * p,
+                          Value(txtArtLargo.Text, "es-ES") / 1000 * If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES") / 1000, 1) * p,
                           "#,##0.00", "es-ES"
                       ) & " kg"
                   )
