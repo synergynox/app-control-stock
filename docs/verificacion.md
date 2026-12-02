@@ -41,6 +41,9 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.9 | Abrir un movimiento guardado | No hay botón de borrar y no se puede cambiar el artículo |
 | V-2.10 | En una entrada, «+» junto al proveedor: escribir «suinbal» | Salen los parecidos; con el nombre exacto de uno existente no deja crearlo. Uno nuevo se crea y queda elegido en la entrada (D-24) |
 | V-2.11 | Lápiz de un movimiento de prueba: cambiar la cantidad | Se guarda; al minuto el stock del artículo refleja el cambio. El artículo no se puede cambiar (D-25) |
+| V-2.13 | En la ficha de una chapa con último precio, pieza 1000 × 500 mm | Sale el coste (kg × último precio) y la venta (× 1,40) (D-28) |
+| V-2.14 | Botón Entrada y Salida en una fila del stock | Se abre la pantalla con ese artículo ya elegido (D-28) |
+| V-2.15 | Escribir 2.5 en una cantidad o precio | Se guarda 2,5, no 25 (D-29) |
 | V-2.12 | Buscar movimientos > General: un nº de albarán, un nº de factura y un Job | Salen sus filas, sin error de umbral (necesita T-18). Al escribir parte de un concepto salen los artículos (D-26) |
 
 ## Fase 3 · Recuento

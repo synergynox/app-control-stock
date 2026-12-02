@@ -333,7 +333,7 @@ Screens:
                   Default: =Text(ThisItem.PrecioNuevo, "#0.00##", "es-ES")
                   Height: =36
                   OnChange: |-
-                    =Patch(colAlbMovs, ThisItem, {PrecioNuevo: Coalesce(Value(Self.Text, "es-ES"), 0)})
+                    =Patch(colAlbMovs, ThisItem, {PrecioNuevo: Coalesce(Value(Substitute(Self.Text, ".", ","), "es-ES"), 0)})
                   Tooltip: ="Precio unitario. En naranja si se ha cambiado"
                   Width: =100
                   X: =Parent.TemplateWidth - 356

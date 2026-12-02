@@ -45,7 +45,7 @@ Screens:
             Size: =18
             Text: =varArticulo.CODIGO & "  ·  " & varArticulo.CONCEPTO
             Tooltip: =varArticulo.CONCEPTO
-            Width: =Parent.Width - 164 - 496
+            Width: =Parent.Width - 164 - 648
             X: =164
       - btnArtRecalcular:
           Control: Classic/Button@2.2.0
@@ -139,6 +139,25 @@ Screens:
             Visible: =nfEsAdmin
             Width: =140
             X: =Parent.Width - 488
+            Y: =12
+      - btnArtEntrada:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Set(varEntArticuloIni, varArticulo);
+              Navigate(scrEntrada)
+            PressedFill: =nfColorClaro
+            Text: ="Entrada"
+            Tooltip: ="Entrada de este artículo (albarán o factura)"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =Parent.Width - 640
             Y: =12
       - btnArtRecargarMovs:
           Control: Classic/Button@2.2.0
@@ -255,7 +274,7 @@ Screens:
               =// Oculta: peso por unidad (kg/m² en CHAPA, kg/m en el resto) con las medidas escritas en la calculadora (D-4, D-21, D-22).
               // Mismas fórmulas que PesoUnidad en btnStoCargar (scrStock). La usan los resultados de la calculadora.
               With(
-                  {m1: Value(txtArtM1.Text, "es-ES"), m2: Value(txtArtM2.Text, "es-ES"), r: varArticulo.Rho},
+                  {m1: Value(Substitute(txtArtM1.Text, ".", ","), "es-ES"), m2: Value(Substitute(txtArtM2.Text, ".", ","), "es-ES"), r: varArticulo.Rho},
                   Text(
                       Coalesce(
                           Switch(
@@ -361,8 +380,8 @@ Screens:
                       // Medidas en mm (D-27): chapa en m² (una superficie en mm² serían números enormes); cilindro y rectángulo en mm de largo
                       If(
                           varArticulo.Forma.Value = "CHAPA",
-                          "= " & Text(Value(txtArtKg.Text, "es-ES") / p, "#,##0.00", "es-ES") & " m²",
-                          "= " & Text(Value(txtArtKg.Text, "es-ES") / p * 1000, "#,##0", "es-ES") & " mm"
+                          "= " & Text(Value(Substitute(txtArtKg.Text, ".", ","), "es-ES") / p, "#,##0.00", "es-ES") & " m²",
+                          "= " & Text(Value(Substitute(txtArtKg.Text, ".", ","), "es-ES") / p * 1000, "#,##0", "es-ES") & " mm"
                       )
                   )
               )
@@ -416,7 +435,7 @@ Screens:
                   If(
                       p <= 0 || IsBlank(txtArtLargo.Text) || (varArticulo.Forma.Value = "CHAPA" && IsBlank(txtArtAncho.Text)), "",
                       "= " & Text(
-                          Value(txtArtLargo.Text, "es-ES") / 1000 * If(varArticulo.Forma.Value = "CHAPA", Value(txtArtAncho.Text, "es-ES") / 1000, 1) * p,
+                          Value(Substitute(txtArtLargo.Text, ".", ","), "es-ES") / 1000 * If(varArticulo.Forma.Value = "CHAPA", Value(Substitute(txtArtAncho.Text, ".", ","), "es-ES") / 1000, 1) * p,
                           "#,##0.00", "es-ES"
                       ) & " kg"
                   )
@@ -425,6 +444,41 @@ Screens:
             Width: =130
             X: =recArtPanel.X + 258
             Y: =lblArtCalcTitulo.Y + 118
+      - lblArtCalcImporte:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =10
+            Text: |-
+              =// Importe (D-28): kg de la pieza (o, si no hay pieza, los kg escritos) × último precio neto; venta con el margen
+              // propuesto (nfMargen, 40 %, D-7): el margen es de cada movimiento, no del artículo.
+              With(
+                  {p: Value(lblArtCalcPesoNum.Text, "en-US")},
+                  With(
+                      {
+                          kg: If(
+                              p > 0 && !IsBlank(txtArtLargo.Text) && (varArticulo.Forma.Value <> "CHAPA" || !IsBlank(txtArtAncho.Text)),
+                              Value(Substitute(txtArtLargo.Text, ".", ","), "es-ES") / 1000 *
+                                  If(varArticulo.Forma.Value = "CHAPA", Value(Substitute(txtArtAncho.Text, ".", ","), "es-ES") / 1000, 1) * p,
+                              Value(Substitute(txtArtKg.Text, ".", ","), "es-ES")
+                          )
+                      },
+                      If(
+                          Coalesce(kg, 0) <= 0, "",
+                          IsBlank(varArticulo.UltimoPrecio), "Sin último precio de compra: no se puede calcular el importe",
+                          "Coste " & Text(kg * varArticulo.UltimoPrecio, "#,##0.00 €", "es-ES") &
+                          "  ·  Venta " & Text(kg * varArticulo.UltimoPrecio * (1 + nfMargen), "#,##0.00 €", "es-ES") &
+                          Char(10) & "(" & Text(kg, "#,##0.00", "es-ES") & " kg × " & Text(varArticulo.UltimoPrecio, "#,##0.00## €", "es-ES") &
+                          ", margen " & Text(nfMargen * 100) & " %)"
+                      )
+                  )
+              )
+            Visible: =lblArtCalcTitulo.Visible
+            Width: =376
+            X: =recArtPanel.X + 12
+            Y: =lblArtCalcTitulo.Y + 158
       - btnArtCompras:
           Control: Classic/Button@2.2.0
           Properties:

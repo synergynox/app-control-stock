@@ -53,7 +53,7 @@ Screens:
               // '% DESCUENTO POR DEFECTO' (interno _x0025__x0020_DESCUENTO_x0020_PO, empieza por _ y Studio usa el visible)
               // se guarda en tanto por ciento: 10 = 10 %.
               With(
-                  {nombre: Trim(txtProvNombre.Text), dto: Value(txtProvDto.Text, "es-ES")},
+                  {nombre: Trim(txtProvNombre.Text), dto: Value(Substitute(txtProvDto.Text, ".", ","), "es-ES")},
                   If(
                       IsBlank(nombre),
                       Notify("Escribe el nombre o la razón social", NotificationType.Error),

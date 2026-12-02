@@ -8,7 +8,16 @@ Screens:
         If(IsBlank(varEntNum), Set(varEntNum, 0));
         // Al volver de scrProveedorNuevo, la casilla muestra el proveedor creado y su descuento
         Reset(txtEntProveedor);
-        Reset(txtEntDto)
+        Reset(txtEntDto);
+        // Si se entra desde el stock o la ficha de un artículo, llega en varEntArticuloIni
+        If(
+            !IsBlank(varEntArticuloIni),
+            Set(varEntArticulo, varEntArticuloIni);
+            Set(varEntArticuloIni, Blank());
+            Reset(txtEntArticulo);
+            Reset(txtEntPrecio);
+            Reset(txtEntCantidad)
+        )
     Children:
       - recEntBarra:
           Control: Rectangle@2.3.0
@@ -479,10 +488,10 @@ Screens:
               Set(varEntJobInfo, If(varEntDestino = "Job", LookUp(PROYECTOS, Job_x0020_ = Trim(txtEntJob.Text))));
               With(
                   {
-                      cant: Value(txtEntCantidad.Text, "es-ES"),
-                      precio: Value(txtEntPrecio.Text, "es-ES"),
-                      dto: Coalesce(Value(txtEntDto.Text, "es-ES"), 0) / 100,
-                      margen: Coalesce(Value(txtEntMargen.Text, "es-ES"), nfMargen * 100) / 100
+                      cant: Value(Substitute(txtEntCantidad.Text, ".", ","), "es-ES"),
+                      precio: Value(Substitute(txtEntPrecio.Text, ".", ","), "es-ES"),
+                      dto: Coalesce(Value(Substitute(txtEntDto.Text, ".", ","), "es-ES"), 0) / 100,
+                      margen: Coalesce(Value(Substitute(txtEntMargen.Text, ".", ","), "es-ES"), nfMargen * 100) / 100
                   },
                   If(
                       IsBlank(varEntArticulo),

@@ -352,9 +352,9 @@ Screens:
               Set(varSalJobInfo, LookUp(PROYECTOS, Job_x0020_ = Trim(txtSalJob.Text)));
               With(
                   {
-                      cant: Value(txtSalCantidad.Text, "es-ES"),
-                      precio: Value(txtSalPrecio.Text, "es-ES"),
-                      margen: Coalesce(Value(txtSalMargen.Text, "es-ES"), nfMargen * 100) / 100
+                      cant: Value(Substitute(txtSalCantidad.Text, ".", ","), "es-ES"),
+                      precio: Value(Substitute(txtSalPrecio.Text, ".", ","), "es-ES"),
+                      margen: Coalesce(Value(Substitute(txtSalMargen.Text, ".", ","), "es-ES"), nfMargen * 100) / 100
                   },
                   If(
                       IsBlank(varSalJobInfo),
@@ -505,8 +505,8 @@ Screens:
               // Mismas fórmulas que PesoUnidad en scrStock.
               With(
                   {
-                      m1: Value(txtSalM1.Text, "es-ES"), m2: Value(txtSalM2.Text, "es-ES"),
-                      l: Value(txtSalLargo.Text, "es-ES") / 1000, a: Value(txtSalAncho.Text, "es-ES") / 1000, r: varSalArticulo.Rho
+                      m1: Value(Substitute(txtSalM1.Text, ".", ","), "es-ES"), m2: Value(Substitute(txtSalM2.Text, ".", ","), "es-ES"),
+                      l: Value(Substitute(txtSalLargo.Text, ".", ","), "es-ES") / 1000, a: Value(Substitute(txtSalAncho.Text, ".", ","), "es-ES") / 1000, r: varSalArticulo.Rho
                   },
                   Text(
                       Coalesce(
@@ -541,6 +541,29 @@ Screens:
             Visible: =lblSalCalc.Visible
             Width: =130
             X: =540
+            Y: =224
+      - lblSalCalcImporte:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorOscuro
+            Height: =40
+            Size: =10
+            Text: |-
+              =// Importe de la pieza (D-28) con el precio y el margen de la línea
+              With(
+                  {
+                      kg: Value(lblSalCalcKgNum.Text, "en-US"),
+                      pr: Value(Substitute(txtSalPrecio.Text, ".", ","), "es-ES"),
+                      mg: Coalesce(Value(Substitute(txtSalMargen.Text, ".", ","), "es-ES"), nfMargen * 100) / 100
+                  },
+                  If(
+                      kg <= 0 || IsBlank(pr), "",
+                      "Coste " & Text(kg * pr, "#,##0.00 €", "es-ES") & "  ·  Venta " & Text(kg * pr * (1 + mg), "#,##0.00 €", "es-ES")
+                  )
+              )
+            Visible: =lblSalCalc.Visible
+            Width: =Parent.Width - 840 - 48
+            X: =840
             Y: =224
       - btnSalUsarKg:
           Control: Classic/Button@2.2.0

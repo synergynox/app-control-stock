@@ -371,7 +371,7 @@ Screens:
             Height: =28
             Size: =11
             Text: ="Últ. proveedor"
-            Width: =210
+            Width: =If(nfEsAdmin, 80, 210)
             X: =galStock.X + galStock.TemplateWidth - 222
             Y: =132
       - galStock:
@@ -474,8 +474,52 @@ Screens:
                   Size: =10
                   Text: =ThisItem.UltimoProveedor
                   Tooltip: =ThisItem.UltimoProveedor
-                  Width: =210
+                  Width: =If(nfEsAdmin, 80, 210)
                   X: =Parent.TemplateWidth - 222
+            - btnStoFilaEntrada:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =nfColorOscuro
+                  Color: =nfColorOscuro
+                  Fill: =nfBlanco
+                  Height: =30
+                  HoverColor: =nfColorOscuro
+                  HoverFill: =nfColorClaro
+                  OnSelect: |-
+                    =Set(varEntArticuloIni, ThisItem);
+                    Navigate(scrEntrada)
+                  PaddingLeft: =2
+                  PaddingRight: =2
+                  PressedFill: =nfColorClaro
+                  Size: =10
+                  Text: ="Entrada"
+                  Tooltip: ="Entrada de este artículo (albarán o factura)"
+                  Visible: =nfEsAdmin
+                  Width: =64
+                  X: =Parent.TemplateWidth - 138
+                  Y: =9
+            - btnStoFilaSalida:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =nfColorOscuro
+                  Color: =nfColorOscuro
+                  Fill: =nfBlanco
+                  Height: =30
+                  HoverColor: =nfColorOscuro
+                  HoverFill: =nfColorClaro
+                  OnSelect: |-
+                    =Set(varSalArticuloIni, ThisItem);
+                    Navigate(scrSalida)
+                  PaddingLeft: =2
+                  PaddingRight: =2
+                  PressedFill: =nfColorClaro
+                  Size: =10
+                  Text: ="Salida"
+                  Tooltip: ="Salida de este artículo a un Job"
+                  Visible: =nfEsAdmin
+                  Width: =64
+                  X: =Parent.TemplateWidth - 70
+                  Y: =9
             - recStoFilaSeparador:
                 Control: Rectangle@2.3.0
                 Properties:

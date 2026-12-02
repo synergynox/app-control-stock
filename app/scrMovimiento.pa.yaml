@@ -66,11 +66,11 @@ Screens:
               =// Guarda todo menos CODIGO (D-19, D-25). El flujo StockTotales recalcula el stock y el último precio del artículo.
               With(
                   {
-                      ent: If(IsBlank(Trim(txtMovEntrada.Text)), Blank(), Value(txtMovEntrada.Text, "es-ES")),
-                      sal: If(IsBlank(Trim(txtMovSalida.Text)), Blank(), Value(txtMovSalida.Text, "es-ES")),
-                      precio: Value(txtMovPrecio.Text, "es-ES"),
-                      dto: Coalesce(Value(txtMovDto.Text, "es-ES"), 0) / 100,
-                      margen: Coalesce(Value(txtMovMargen.Text, "es-ES"), 0) / 100,
+                      ent: If(IsBlank(Trim(txtMovEntrada.Text)), Blank(), Value(Substitute(txtMovEntrada.Text, ".", ","), "es-ES")),
+                      sal: If(IsBlank(Trim(txtMovSalida.Text)), Blank(), Value(Substitute(txtMovSalida.Text, ".", ","), "es-ES")),
+                      precio: Value(Substitute(txtMovPrecio.Text, ".", ","), "es-ES"),
+                      dto: Coalesce(Value(Substitute(txtMovDto.Text, ".", ","), "es-ES"), 0) / 100,
+                      margen: Coalesce(Value(Substitute(txtMovMargen.Text, ".", ","), "es-ES"), 0) / 100,
                       job: If(IsBlank(Trim(txtMovJob.Text)), Blank(), LookUp(PROYECTOS, Job_x0020_ = Trim(txtMovJob.Text)))
                   },
                   If(

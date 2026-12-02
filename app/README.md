@@ -43,7 +43,7 @@ Si un bloque de carga llega a 2.000 artículos, la app avisa: hay que partir ese
 - Las columnas se escriben con el nombre interno; Studio las muestra con el visible. Si un nombre interno empieza por `_`, Studio no lo reconoce y se usa el visible.
 - En los `.pa.yaml`, una fórmula que contenga `: ` (por ejemplo `{Value: …}` o `"Total: "`) va en bloque `|-`; en una sola línea, YAML la confunde con una clave.
 - Los ficheros `.pa.yaml` usan siempre la sintaxis inglesa (`,`). Las fórmulas que se escriben a mano en un Studio en español usan `;` y `;;`, y los decimales llevan coma.
-- Números con formato es-ES (coma decimal).
+- Números con formato es-ES (coma decimal). Al leer una casilla: `Value(Substitute(txt.Text, ".", ","), "es-ES")`, para que el punto valga como coma (D-29).
 - `<>` no es delegable en SharePoint: va en un `Filter` exterior.
 - Filtrar por el Id de un lookup (`CODIGO.Id = …`) **no** es delegable (aviso amarillo): se filtra por su valor, `CODIGO.Value = varArticulo.CODIGO`, como `'JOB NUMBER'.Value` en App Taller.
 - No se usan las columnas calculadas (`SALIDA COSTE`, `coste SY`): el coste se calcula con `CANTIDAD × PRECIO × (1 − DESCUENTO)`.

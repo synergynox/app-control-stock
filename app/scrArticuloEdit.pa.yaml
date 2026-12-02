@@ -67,9 +67,9 @@ Screens:
               With(
                   {
                       cod: Trim(txtEdCodigo.Text),
-                      m1: If(IsBlank(Trim(txtEdM1.Text)), Blank(), Value(txtEdM1.Text, "es-ES")),
-                      m2: If(IsBlank(Trim(txtEdM2.Text)), Blank(), Value(txtEdM2.Text, "es-ES")),
-                      minimo: If(IsBlank(Trim(txtEdMinimo.Text)), Blank(), Value(txtEdMinimo.Text, "es-ES"))
+                      m1: If(IsBlank(Trim(txtEdM1.Text)), Blank(), Value(Substitute(txtEdM1.Text, ".", ","), "es-ES")),
+                      m2: If(IsBlank(Trim(txtEdM2.Text)), Blank(), Value(Substitute(txtEdM2.Text, ".", ","), "es-ES")),
+                      minimo: If(IsBlank(Trim(txtEdMinimo.Text)), Blank(), Value(Substitute(txtEdMinimo.Text, ".", ","), "es-ES"))
                   },
                   If(
                       varEdNuevo && IsBlank(cod),
