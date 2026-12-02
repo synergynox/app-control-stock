@@ -7,6 +7,7 @@ Screens:
         // (varProvVolver = "Entrada" o "Albaranes") y al guardar se vuelve con el proveedor ya elegido.
         // Proveedores en memoria (855 a 02/12/2026, menos de 2.000) para buscar los parecidos sin avisos de delegación
         ClearCollect(colProvTodos, Choices('ENTRADAS ALMACEN'.PROVEEDOR));
+        Reset(txtProvCif);
         Reset(txtProvNombre);
         Reset(txtProvDto)
     Children:
@@ -54,9 +55,18 @@ Screens:
               =// Los proveedores vienen de Contasimple (T-11): antes de crear se comprueba que no exista con el mismo nombre.
               // '% DESCUENTO POR DEFECTO' (interno _x0025__x0020_DESCUENTO_x0020_PO, empieza por _ y Studio usa el visible)
               // se guarda en tanto por ciento: 10 = 10 %.
+              // El CIF va en Title (así está en los 855 proveedores), en mayúsculas y sin espacios, guiones ni puntos.
               With(
-                  {nombre: Trim(txtProvNombre.Text), dto: Value(Substitute(txtProvDto.Text, ".", ","), "es-ES")},
+                  {
+                      nombre: Trim(txtProvNombre.Text),
+                      cif: Upper(Substitute(Substitute(Substitute(Trim(txtProvCif.Text), " ", ""), "-", ""), ".", "")),
+                      dto: Value(Substitute(txtProvDto.Text, ".", ","), "es-ES")
+                  },
                   If(
+                      IsBlank(cif),
+                      Notify("Escribe el CIF", NotificationType.Error),
+                      !IsBlank(LookUp(PROVEEDORES, Title = cif)),
+                      Notify("Ya existe un proveedor con el CIF " & cif & ": " & LookUp(PROVEEDORES, Title = cif).NOMBRE_x0020_O_x0020_RAZ_x00d3_N, NotificationType.Error),
                       IsBlank(nombre),
                       Notify("Escribe el nombre o la razón social", NotificationType.Error),
                       !IsBlank(LookUp(PROVEEDORES, NOMBRE_x0020_O_x0020_RAZ_x00d3_N = nombre)),
@@ -66,7 +76,7 @@ Screens:
                       Set(varProvGuardando, true);
                       Set(
                           varProvNuevo,
-                          Patch(PROVEEDORES, Defaults(PROVEEDORES), {NOMBRE_x0020_O_x0020_RAZ_x00d3_N: nombre, '% DESCUENTO POR DEFECTO': dto})
+                          Patch(PROVEEDORES, Defaults(PROVEEDORES), {Title: cif, NOMBRE_x0020_O_x0020_RAZ_x00d3_N: nombre, '% DESCUENTO POR DEFECTO': dto})
                       );
                       Set(varProvGuardando, false);
                       If(
@@ -89,6 +99,42 @@ Screens:
             Width: =200
             X: =Parent.Width - 224
             Y: =12
+      - lblProvCif:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =24
+            Size: =10
+            Text: ="CIF / NIF *"
+            Width: =190
+            X: =48
+            Y: =96
+      - txtProvCif:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =If(IsBlank(LookUp(PROVEEDORES, Title = Upper(Substitute(Substitute(Substitute(Trim(Self.Text), " ", ""), "-", ""), ".", "")))), nfColorBorde, nfColorError)
+            Default: =""
+            DelayOutput: =true
+            Height: =40
+            HintText: ="B12345678"
+            Width: =196
+            X: =48
+            Y: =120
+      - lblProvCifExiste:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorError
+            FontWeight: =FontWeight.Semibold
+            Height: =24
+            Size: =10
+            Text: |-
+              =With(
+                  {p: LookUp(PROVEEDORES, Title = Upper(Substitute(Substitute(Substitute(Trim(txtProvCif.Text), " ", ""), "-", ""), ".", "")))},
+                  If(IsBlank(Trim(txtProvCif.Text)) || IsBlank(p), "", "Ya existe con este CIF: " & p.NOMBRE_x0020_O_x0020_RAZ_x00d3_N & ". Cancela y elígelo en la lista.")
+              )
+            Width: =900
+            X: =48
+            Y: =164
       - lblProvNombre:
           Control: Label@2.5.1
           Properties:
@@ -97,7 +143,7 @@ Screens:
             Size: =10
             Text: ="Nombre o razón social *"
             Width: =400
-            X: =48
+            X: =260
             Y: =96
       - txtProvNombre:
           Control: Classic/TextInput@2.3.2
@@ -108,7 +154,7 @@ Screens:
             Height: =40
             HintText: ="Como aparece en la factura (por ejemplo SUINBAL C.B.)"
             Width: =520
-            X: =48
+            X: =260
             Y: =120
       - lblProvDto:
           Control: Label@2.5.1
@@ -118,7 +164,7 @@ Screens:
             Size: =10
             Text: ="Descuento por defecto %"
             Width: =200
-            X: =592
+            X: =800
             Y: =96
       - txtProvDto:
           Control: Classic/TextInput@2.3.2
@@ -129,7 +175,7 @@ Screens:
             HintText: ="0"
             Tooltip: ="Se propondrá en las entradas de este proveedor"
             Width: =120
-            X: =592
+            X: =800
             Y: =120
       - lblProvParecidos:
           Control: Label@2.5.1
@@ -145,7 +191,7 @@ Screens:
               )
             Width: =800
             X: =48
-            Y: =176
+            Y: =196
       - galProvParecidos:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
@@ -180,7 +226,7 @@ Screens:
             Visible: =CountRows(Self.AllItems) > 0
             Width: =520
             X: =48
-            Y: =208
+            Y: =228
           Children:
             - lblProvParecido:
                 Control: Label@2.5.1

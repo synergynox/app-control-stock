@@ -102,6 +102,7 @@ Proveedores que facturan. **855 elementos** (21/11/2026). Los datos vienen de Co
 
 | Columna (visible) | Nombre interno | Tipo | Notas |
 |---|---|---|---|
+| Title | `Title` | Text | **CIF / NIF** del proveedor (relleno en los 855, 02/12/2026). Hay 23 CIF repetidos (por ejemplo `B28905784`, `A07044480`, `INTERNO`×3): proveedores duplicados (T-02) |
 | NOMBRE O RAZÓN SOCIAL | `NOMBRE_x0020_O_x0020_RAZ_x00d3_N` | Text | Campo que muestra el lookup de ENTRADAS ALMACEN. `STOCK synergy` es el ID 626 |
 | % DESCUENTO POR DEFECTO | `_x0025__x0020_DESCUENTO_x0020_PO` | Number | Podría proponer el descuento de la entrada. En Power Automate es `OData__x0025__x0020_DESCUENTO_x0020_PO` |
 | EMAIL | `EMAIL` | Text | |
@@ -118,7 +119,7 @@ Proveedores que facturan. **855 elementos** (21/11/2026). Los datos vienen de Co
 | NOTAS | `NOTAS` | Text | |
 | CUENTAS BANCARIAS | `CUENTAS_x0020_BANCARIAS` | Number | |
 
-La app solo usa `ID` y `NOMBRE_x0020_O_x0020_RAZ_x00d3_N` (y quizá el descuento por defecto). Con 855 filas cabe en una colección.
+La app usa `ID`, `Title` (CIF), `NOMBRE_x0020_O_x0020_RAZ_x00d3_N` y el descuento por defecto (D-24). Con 855 filas cabe en una colección.
 
 ---
 

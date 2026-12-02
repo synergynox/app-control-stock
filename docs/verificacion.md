@@ -39,7 +39,7 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.7 | Salida de chapa por medida (1000 × 500 mm, 5 mm, hierro) | 19,69 kg (D-27) |
 | V-2.8 | Asignar factura a dos albaranes de un proveedor | Todas sus filas tienen el nº de factura; los de otros proveedores no cambian |
 | V-2.9 | Abrir un movimiento guardado | No hay botón de borrar y no se puede cambiar el artículo |
-| V-2.10 | En una entrada, «+» junto al proveedor: escribir «suinbal» | Salen los parecidos; con el nombre exacto de uno existente no deja crearlo. Uno nuevo se crea y queda elegido en la entrada (D-24) |
+| V-2.10 | En una entrada, «+» junto al proveedor: escribir «suinbal» y un CIF existente (por ejemplo `B57668329`) | Salen los parecidos y el aviso del CIF; no deja crearlo sin CIF ni con un CIF o nombre que ya existen. Uno nuevo se crea y queda elegido en la entrada (D-24) |
 | V-2.11 | Lápiz de un movimiento de prueba: cambiar la cantidad | Se guarda; al minuto el stock del artículo refleja el cambio. El artículo no se puede cambiar (D-25) |
 | V-2.13 | En la ficha de una chapa con último precio, pieza 1000 × 500 mm | Sale el coste (kg × último precio) y la venta (× 1,40) (D-28) |
 | V-2.14 | Botón Entrada y Salida en una fila del stock | Se abre la pantalla con ese artículo ya elegido (D-28) |
