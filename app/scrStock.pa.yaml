@@ -141,7 +141,9 @@ Screens:
             Fill: =nfColorOscuro
             Height: =40
             HoverFill: =ColorFade(nfColorOscuro, -15%)
-            OnSelect: =Navigate(scrBuscar)
+            OnSelect: |-
+              =Set(varBusDesde, Blank());
+              Navigate(scrBuscar)
             PressedFill: =nfColorOscuro
             Text: ="Buscar movimientos"
             Tooltip: ="Movimientos de un proveedor en un rango de fechas, o material imputado a un Job"

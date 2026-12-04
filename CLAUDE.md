@@ -41,7 +41,7 @@ El stock y el último precio de cada artículo los guarda en `ARTICULOS ALMACEN`
 - **Usa siempre el nombre interno** de las columnas de SharePoint, nunca el visible. En ENTRADAS ALMACEN, CANTIDAD ENTRADA es `CANTIDAD`, CANTIDAD SALIDA es `CANTIDADSALIDA`, MARGEN es `Campo1` y JOB NUMBER es `PROYECTO`. En ARTICULOS ALMACEN están cruzados: LUGAR es `Campo1` y GRUPO es `LUGAR`. Consulta [estructura-tablas.md](docs/estructura-tablas.md).
 - En Power Automate (salidas del desencadenador y de «Obtener elementos»), los nombres internos que empiezan por `_` llevan delante `OData_`.
 - **ENTRADAS ALMACEN la comparte App Taller** (flujo `TallerTotalesMaterial`, repo `APP TALLER`). No cambies ni borres columnas existentes: solo se añaden.
-- **No copies datos de `PRECIOS HORAS`** (DNI, salarios, teléfonos, coste por hora) a la documentación ni a código de ejemplo. De esa lista solo se usa `NOMBRE`.
+- **No copies datos de `PRECIOS HORAS`** (DNI, salarios, teléfonos, coste por hora) a la documentación ni a código de ejemplo. De esa lista solo se usan `NOMBRE` y, para filtrar quién sale en la app, `PARTES TRABAJO` y `BAJA` (D-30).
 - Los correos de `ADMIN ALMACEN` no se suben al repositorio.
 - Los CSV de `archivos/` son exportaciones locales y **no se suben al repositorio**.
 - Los CSV exportados usan formato **es-ES** (`52.300,00 €`, `40,00%`).
@@ -75,7 +75,7 @@ El stock y el último precio de cada artículo los guarda en `ARTICULOS ALMACEN`
 
 - **Stock** del artículo = Σ `CANTIDAD` − Σ `CANTIDADSALIDA` de todas sus filas. Puede ser negativo.
 - **Compra directa a un Job:** una sola fila con entrada y salida iguales, el Job y el proveedor real.
-- **Compra para almacén:** fila con solo entrada. Cuando sale, fila con solo salida, el Job, proveedor `STOCK synergy` y el **último precio de compra** neto (sin contar las filas de STOCK synergy).
+- **Compra para almacén:** fila con solo entrada. Cuando sale, fila con solo salida, el Job, proveedor `STOCK synergy` y, por defecto, el **precio medio ponderado de las compras de los últimos 12 meses** (D-30; si no hay, el último precio de compra neto), sin contar las filas de STOCK synergy).
 - **Avisos:**
   - Job no `ABIERTO`: avisa, pero deja guardar tras confirmar.
   - Stock ≤ `StockMinimo`, o stock ≤ 0: avisa, pero deja guardar.

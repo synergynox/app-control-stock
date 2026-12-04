@@ -7,7 +7,8 @@ Screens:
         // Movimientos del artículo: filtro por el valor del lookup CODIGO (delegable, como 'JOB NUMBER'.Value en App Taller).
         // CODIGO.Id = … NO delega (solo miraba las 2.000 filas más antiguas), y ordenar en la consulta (SortByColumns) supera el
         // umbral de 5.000 de la lista: se ordena después, en galArtMovs. Límite: 2.000 movimientos (0000 y 8110 tienen más).
-        Set(varArtPestana, "Compras");
+        Set(varArtPestana, "Todos");
+        Reset(txtArtFiltro);
         Reset(cmbArtProveedor);
         Reset(txtArtM1);
         Reset(txtArtM2);
@@ -479,6 +480,23 @@ Screens:
             Width: =376
             X: =recArtPanel.X + 12
             Y: =lblArtCalcTitulo.Y + 158
+      - btnArtTodos:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varArtPestana = "Todos", nfColorOscuro, nfColorBorde)
+            Color: =If(varArtPestana = "Todos", nfBlanco, nfColorOscuro)
+            Fill: =If(varArtPestana = "Todos", nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varArtPestana = "Todos", nfBlanco, nfColorOscuro)
+            HoverFill: =If(varArtPestana = "Todos", ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varArtPestana, "Todos")
+            PressedFill: =nfColorClaro
+            Text: ="Todos (" & CountRows(colArtMovs) & If(CountRows(colArtMovs) >= 2000, "+", "") & ")"
+            Tooltip: |-
+              =If(CountRows(colArtMovs) >= 2000, "Más de 2.000 movimientos: pueden faltar algunos", "Todos los movimientos, del más reciente al más antiguo")
+            Width: =130
+            X: =448
+            Y: =80
       - btnArtCompras:
           Control: Classic/Button@2.2.0
           Properties:
@@ -490,9 +508,9 @@ Screens:
             HoverFill: =If(varArtPestana = "Compras", ColorFade(nfColorOscuro, -15%), nfColorClaro)
             OnSelect: =Set(varArtPestana, "Compras")
             PressedFill: =nfColorClaro
-            Text: ="Compras (" & CountRows(Filter(colArtMovs, CANTIDAD > 0, PROVEEDOR.Id <> nfIdStockSynergy)) & ")"
-            Width: =180
-            X: =448
+            Text: ="Compras (" & CountRows(Filter(colArtMovs, Coalesce(CANTIDAD, 0) <> 0, PROVEEDOR.Id <> nfIdStockSynergy)) & ")"
+            Width: =150
+            X: =586
             Y: =80
       - btnArtSalidas:
           Control: Classic/Button@2.2.0
@@ -505,9 +523,9 @@ Screens:
             HoverFill: =If(varArtPestana = "Salidas", ColorFade(nfColorOscuro, -15%), nfColorClaro)
             OnSelect: =Set(varArtPestana, "Salidas")
             PressedFill: =nfColorClaro
-            Text: ="Salidas (" & CountRows(Filter(colArtMovs, CANTIDADSALIDA > 0)) & ")"
-            Width: =180
-            X: =640
+            Text: ="Salidas (" & CountRows(Filter(colArtMovs, Coalesce(CANTIDADSALIDA, 0) <> 0)) & ")"
+            Width: =150
+            X: =744
             Y: =80
       - cmbArtProveedor:
           Control: Classic/ComboBox@2.4.0
@@ -533,16 +551,17 @@ Screens:
             Width: =280
             X: =Parent.Width - 304
             Y: =80
-      - lblArtAvisoLimite:
-          Control: Label@2.5.1
+      - txtArtFiltro:
+          Control: Classic/TextInput@2.3.2
           Properties:
-            Color: =nfColorAviso
+            BorderColor: =nfColorBorde
+            Default: =""
+            DelayOutput: =true
             Height: =40
-            Size: =10
-            Text: ="Más de 2.000 movimientos (pueden faltar algunos)"
-            Visible: =CountRows(colArtMovs) >= 2000
-            Width: =220
-            X: =832
+            HintText: |-
+              ="Filtrar: extra, albarán, factura, proveedor o Job"
+            Width: =If(varArtPestana = "Compras", Parent.Width - 906 - 24 - 292, Parent.Width - 906 - 24)
+            X: =906
             Y: =80
       - lblArtCabFecha:
           Control: Label@2.5.1
@@ -562,7 +581,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varArtPestana = "Compras", "Proveedor", "Job")
+            Text: =Switch(varArtPestana, "Compras", "Proveedor", "Salidas", "Job", "Movimiento")
             Width: =galArtMovs.TemplateWidth - 616
             X: =galArtMovs.X + 100
             Y: =132
@@ -573,7 +592,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varArtPestana = "Compras", "Albarán / factura", "Trabajador / nota")
+            Text: =If(varArtPestana = "Salidas", "Trabajador · extra", "Albarán / factura · extra")
             Width: =150
             X: =galArtMovs.X + galArtMovs.TemplateWidth - 508
             Y: =132
@@ -585,7 +604,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: ="Cantidad"
+            Text: =If(varArtPestana = "Todos", "Ent. / sal.", "Cantidad")
             Width: =80
             X: =galArtMovs.X + galArtMovs.TemplateWidth - 352
             Y: =132
@@ -609,7 +628,7 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: ="Neto"
+            Text: ="Neto / importe"
             Width: =86
             X: =galArtMovs.X + galArtMovs.TemplateWidth - 126
             Y: =132
@@ -622,22 +641,37 @@ Screens:
             Fill: =nfBlanco
             Height: =Parent.Height - 164 - 24
             Items: |-
-              =SortByColumns(If(
-                  varArtPestana = "Compras",
-                  // Historial de compras (CU-02, D-9): filas con entrada que no son de STOCK synergy.
-                  // <> no es delegable, pero se filtra sobre colArtMovs, que ya está en memoria.
-                  Filter(
-                      colArtMovs,
-                      CANTIDAD > 0,
-                      PROVEEDOR.Id <> nfIdStockSynergy,
-                      IsBlank(cmbArtProveedor.Selected.Value) || cmbArtProveedor.Selected.Value = "Todos los proveedores" ||
-                          PROVEEDOR.Value = cmbArtProveedor.Selected.Value
-                  ),
-                  // Salidas: filas con cantidad de salida (también las compras directas a un Job, D-13)
-                  Filter(colArtMovs, CANTIDADSALIDA > 0)
-              ), "FECHA", SortOrder.Descending, "ID", SortOrder.Descending)
+              =// Todos (D-30): entradas y salidas del artículo, de la más reciente a la más antigua.
+              // Compras (CU-02, D-9): filas con entrada que no son de STOCK synergy, con filtro por proveedor. Salidas: filas con salida.
+              // Las cantidades pueden ser negativas (devoluciones, correcciones). txtArtFiltro filtra por extra, documento, proveedor o Job.
+              With(
+                  {f: Lower(Trim(txtArtFiltro.Text))},
+                  SortByColumns(
+                      Filter(
+                          Switch(
+                              varArtPestana,
+                              "Compras",
+                              Filter(
+                                  colArtMovs,
+                                  Coalesce(CANTIDAD, 0) <> 0,
+                                  PROVEEDOR.Id <> nfIdStockSynergy,
+                                  IsBlank(cmbArtProveedor.Selected.Value) || cmbArtProveedor.Selected.Value = "Todos los proveedores" ||
+                                      PROVEEDOR.Value = cmbArtProveedor.Selected.Value
+                              ),
+                              "Salidas",
+                              Filter(colArtMovs, Coalesce(CANTIDADSALIDA, 0) <> 0),
+                              colArtMovs
+                          ),
+                          IsBlank(f) ||
+                              f in Lower(EXTRADESCRIPCION) || f in Lower(ALBARAN) || f in Lower(N_x00ba_FACTURA) ||
+                              f in Lower(PROVEEDOR.Value) || f in Lower(PROYECTO.Value) || f in Lower(TRABAJADOR.Value)
+                      ),
+                      "FECHA", SortOrder.Descending,
+                      "ID", SortOrder.Descending
+                  )
+              )
             TemplatePadding: =0
-            TemplateSize: =44
+            TemplateSize: =56
             Width: =Parent.Width - 448 - 24
             X: =448
             Y: =160
@@ -658,10 +692,18 @@ Screens:
                   Height: =Parent.TemplateHeight
                   Size: =10
                   Text: |-
-                    =If(
-                        varArtPestana = "Compras",
-                        ThisItem.PROVEEDOR.Value,
-                        ThisItem.PROYECTO.Value & If(ThisItem.PROVEEDOR.Id = nfIdStockSynergy, "  (desde stock)", "  (compra directa)")
+                    =Switch(
+                        varArtPestana,
+                        "Compras", ThisItem.PROVEEDOR.Value,
+                        "Salidas", ThisItem.PROYECTO.Value & If(ThisItem.PROVEEDOR.Id = nfIdStockSynergy, "  (desde stock)", "  (compra directa)"),
+                        // Todos: qué es cada fila
+                        If(
+                            Coalesce(ThisItem.CANTIDAD, 0) <> 0 && Coalesce(ThisItem.CANTIDADSALIDA, 0) <> 0,
+                            "Compra directa a Job " & ThisItem.PROYECTO.Value & Char(10) & ThisItem.PROVEEDOR.Value,
+                            Coalesce(ThisItem.CANTIDAD, 0) <> 0,
+                            "Entrada" & If(IsBlank(ThisItem.PROYECTO.Value), "", " (Job " & ThisItem.PROYECTO.Value & ")") & Char(10) & ThisItem.PROVEEDOR.Value,
+                            "Salida a Job " & ThisItem.PROYECTO.Value & Char(10) & Coalesce(ThisItem.TRABAJADOR.Value, "")
+                        )
                     )
                   Tooltip: =Self.Text
                   Width: =Parent.TemplateWidth - 616
@@ -674,10 +716,10 @@ Screens:
                   Size: =10
                   Text: |-
                     =If(
-                        varArtPestana = "Compras",
-                        Coalesce(ThisItem.ALBARAN, "—") & Char(10) & Coalesce(ThisItem.N_x00ba_FACTURA, "sin factura"),
-                        Coalesce(ThisItem.TRABAJADOR.Value, "—") & Char(10) & ThisItem.EXTRADESCRIPCION
-                    )
+                        varArtPestana = "Salidas",
+                        Coalesce(ThisItem.TRABAJADOR.Value, "—"),
+                        Coalesce(ThisItem.ALBARAN, "—") & " / " & Coalesce(ThisItem.N_x00ba_FACTURA, "sin factura")
+                    ) & If(IsBlank(ThisItem.EXTRADESCRIPCION), "", Char(10) & ThisItem.EXTRADESCRIPCION)
                   Tooltip: =Self.Text
                   Width: =150
                   X: =Parent.TemplateWidth - 508
@@ -690,8 +732,15 @@ Screens:
                   Size: =11
                   Text: |-
                     =With(
-                        {c: If(varArtPestana = "Compras", ThisItem.CANTIDAD, ThisItem.CANTIDADSALIDA)},
-                        Text(c, If(Mod(c, 1) = 0, "#,##0", "#,##0.###"), "es-ES")
+                        {e: Coalesce(ThisItem.CANTIDAD, 0), s: Coalesce(ThisItem.CANTIDADSALIDA, 0)},
+                        Switch(
+                            varArtPestana,
+                            "Compras", Text(e, If(Mod(e, 1) = 0, "#,##0", "#,##0.###"), "es-ES"),
+                            "Salidas", Text(s, If(Mod(s, 1) = 0, "#,##0", "#,##0.###"), "es-ES"),
+                            If(e <> 0, "+" & Text(e, If(Mod(e, 1) = 0, "#,##0", "#,##0.###"), "es-ES"), "") &
+                            If(e <> 0 && s <> 0, Char(10), "") &
+                            If(s <> 0, "−" & Text(s, If(Mod(s, 1) = 0, "#,##0", "#,##0.###"), "es-ES"), "")
+                        )
                     )
                   Width: =80
                   X: =Parent.TemplateWidth - 352
@@ -716,7 +765,18 @@ Screens:
                   Height: =Parent.TemplateHeight
                   Size: =11
                   Text: |-
-                    =Text(Coalesce(ThisItem.PRECIO, 0) * (1 - Coalesce(ThisItem.DESCUENTO, 0)), "#,##0.00## €", "es-ES")
+                    =// Neto y importe (D-30): neto × cantidad (la de la pestaña; en Todos, la entrada o, si no hay, la salida)
+                    With(
+                        {
+                            n: Coalesce(ThisItem.PRECIO, 0) * (1 - Coalesce(ThisItem.DESCUENTO, 0)),
+                            c: If(
+                                varArtPestana = "Salidas", Coalesce(ThisItem.CANTIDADSALIDA, 0),
+                                Coalesce(ThisItem.CANTIDAD, 0) <> 0, ThisItem.CANTIDAD,
+                                Coalesce(ThisItem.CANTIDADSALIDA, 0)
+                            )
+                        },
+                        Text(n, "#,##0.00## €", "es-ES") & Char(10) & Text(n * c, "#,##0.00 €", "es-ES")
+                    )
                   Width: =86
                   X: =Parent.TemplateWidth - 126
             - icoArtMovEditar:
@@ -737,7 +797,7 @@ Screens:
                   Visible: =nfEsAdmin
                   Width: =32
                   X: =Parent.TemplateWidth - 38
-                  Y: =6
+                  Y: =12
             - recArtMovSeparador:
                 Control: Rectangle@2.3.0
                 Properties:
@@ -752,7 +812,7 @@ Screens:
             Color: =nfColorTextoSuave
             Height: =60
             Size: =11
-            Text: =If(varArtPestana = "Compras", "Sin compras de proveedor", "Sin salidas")
+            Text: =Switch(varArtPestana, "Compras", "Sin compras de proveedor", "Salidas", "Sin salidas", If(IsBlank(Trim(txtArtFiltro.Text)), "Sin movimientos", "Ningún movimiento con ese texto"))
             Visible: =CountRows(galArtMovs.AllItems) = 0
             Width: =galArtMovs.Width
             X: =galArtMovs.X

@@ -6,6 +6,13 @@ Screens:
         =// Editar un movimiento guardado (D-25). Solo administración. varMov: fila elegida; varMovVolver: "Articulo", "Buscar" o
         // "Albaranes". Se relee de SharePoint para editar la versión actual.
         // No se cambia el artículo ni se borra el movimiento (D-19): un error de artículo se corrige con una fila que compense.
+        // Trabajadores que se pueden elegir (D-30): con PARTES TRABAJO = True y BAJA = False
+        If(
+            IsEmpty(colTrabajadores),
+            ClearCollect(colTrabTodos, ShowColumns('PRECIOS HORAS', ID, NOMBRE, PARTES_x0020_TRABAJO, BAJA));
+            ClearCollect(colTrabajadores, ShowColumns(Filter(colTrabTodos, Lower(PARTES_x0020_TRABAJO.Value) = "true", Lower(BAJA.Value) <> "true"), ID, NOMBRE));
+            Clear(colTrabTodos)
+        );
         Set(varMovReg, LookUp('ENTRADAS ALMACEN', ID = varMov.ID));
         Set(varMovProveedor, If(IsBlank(varMovReg.PROVEEDOR.Id), Blank(), {Id: varMovReg.PROVEEDOR.Id, Value: varMovReg.PROVEEDOR.Value}));
         Set(varMovTrabajador, If(IsBlank(varMovReg.TRABAJADOR.Id), Blank(), {Id: varMovReg.TRABAJADOR.Id, Value: varMovReg.TRABAJADOR.Value}));
@@ -74,10 +81,9 @@ Screens:
                       job: If(IsBlank(Trim(txtMovJob.Text)), Blank(), LookUp(PROYECTOS, Job_x0020_ = Trim(txtMovJob.Text)))
                   },
                   If(
-                      Coalesce(ent, 0) <= 0 && Coalesce(sal, 0) <= 0,
+                      // Las cantidades pueden ser negativas (D-30); solo se rechaza que las dos sean 0
+                      Coalesce(ent, 0) = 0 && Coalesce(sal, 0) = 0,
                       Notify("Escribe la cantidad de entrada, de salida o las dos", NotificationType.Error),
-                      Coalesce(ent, 0) < 0 || Coalesce(sal, 0) < 0,
-                      Notify("Las cantidades no pueden ser negativas: para corregir, usa la entrada o la salida contraria", NotificationType.Error),
                       IsBlank(precio) || precio < 0,
                       Notify("Escribe el precio", NotificationType.Error),
                       dto < 0 || dto >= 1,
@@ -423,13 +429,14 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
             Height: =Min(8, Max(1, CountRows(Self.AllItems))) * 32 + 2
             Items: |-
               =// Aquí sí sale STOCK synergy: es el proveedor de las salidas desde stock (D-13)
-              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Lower(Trim(txtMovProveedor.Text)) in Lower(Value)), Value), 8)
+              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Lower(Trim(txtMovProveedor.Text)) in Lower(Value)), Value), 100)
             TemplatePadding: =0
             TemplateSize: =32
             Visible: =IsBlank(varMovProveedor) && Len(Trim(txtMovProveedor.Text)) >= 2
@@ -453,13 +460,14 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
             Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
             Items: |-
-              =// Trabajadores del lookup TRABAJADOR (PRECIOS HORAS): solo el nombre
-              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.TRABAJADOR), Lower(Trim(txtMovTrabajador.Text)) in Lower(Value)), Value), 6)
+              =// Trabajadores con PARTES TRABAJO = True y BAJA = False (colTrabajadores, D-30). Solo el nombre
+              FirstN(Sort(Filter(colTrabajadores, Lower(Trim(txtMovTrabajador.Text)) in Lower(NOMBRE)), NOMBRE), 100)
             TemplatePadding: =0
             TemplateSize: =32
             Visible: =IsBlank(varMovTrabajador) && Len(Trim(txtMovTrabajador.Text)) >= 2
@@ -473,9 +481,9 @@ Screens:
                   Color: =nfColorTexto
                   Height: =Parent.TemplateHeight
                   OnSelect: |-
-                    =Set(varMovTrabajador, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    =Set(varMovTrabajador, {Id: ThisItem.ID, Value: ThisItem.NOMBRE});
                     Reset(txtMovTrabajador)
                   PaddingLeft: =10
                   Size: =11
-                  Text: =ThisItem.Value
+                  Text: =ThisItem.NOMBRE
                   Width: =Parent.TemplateWidth

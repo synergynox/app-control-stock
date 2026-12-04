@@ -12,7 +12,7 @@ Columnas que lee y escribe la app, columnas y listas nuevas, y fórmulas. La est
 | ENTRADAS ALMACEN | Movimientos de entrada y salida | App (filas nuevas, nº de factura y precio) |
 | PROYECTOS | Elegir el Job y comprobar `ESTADO0` | No |
 | PROVEEDORES | Elegir el proveedor y proponer su descuento | App: solo alta con nombre y `% DESCUENTO POR DEFECTO` en %, 10 = 10 % (D-24) |
-| PRECIOS HORAS | Elegir el trabajador (solo `NOMBRE`) | No |
+| PRECIOS HORAS | Elegir el trabajador: `NOMBRE`, solo de los que tienen `PARTES TRABAJO` = True y `BAJA` = False (D-30) | No |
 | MATERIALES (nueva) | Peso específico por material | Negocio, a mano |
 | ADMIN ALMACEN (nueva) | Permisos | Negocio, a mano |
 
@@ -57,7 +57,7 @@ La leen todos; la editan solo negocio. Los correos no van al repositorio.
 | CODIGO | `CODIGO` (lookup) | Artículo | Artículo | Artículo | Artículo |
 | CANTIDAD ENTRADA | `CANTIDAD` | Cantidad | Cantidad | — | Si se contó de más |
 | CANTIDAD SALIDA | `CANTIDADSALIDA` | — | = entrada | Cantidad | Si se contó de menos |
-| PRECIO | `PRECIO` | Precio de compra | Precio de compra | Último precio | Último precio |
+| PRECIO | `PRECIO` | Precio de compra | Precio de compra | Precio medio de 12 meses o último (D-30) | Último precio |
 | DESCUENTO | `DESCUENTO` | Del documento | ídem | 0 (el último precio ya es neto) | 0 |
 | ALBARAN | `ALBARAN` | Si hay | Si hay | — | — |
 | Nº FACTURA | `N_x00ba_FACTURA` | Si hay | Si hay | — | — |

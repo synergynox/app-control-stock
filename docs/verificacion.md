@@ -33,7 +33,7 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.1b | Alta de `PRUEBA1` (concepto `PRUEBA APP`, chapa de hierro de 5 mm), y después editar su stock mínimo | Se crea, sale en el stock con su equivalencia, y al editar el código no se puede cambiar |
 | V-2.2 | Entrada a almacén de 100 unidades | El stock sube 100 |
 | V-2.3 | Entrada directa a un Job de 100 unidades | Una fila con entrada y salida de 100; el stock no cambia |
-| V-2.4 | Salida de 50 desde stock | Proveedor STOCK synergy, último precio, stock −50 |
+| V-2.4 | Salida de 50 desde stock | Proveedor STOCK synergy, precio medio de 12 meses (o el último, si no hay compras), stock −50 (D-30) |
 | V-2.5 | Salida a un Job CERRADO o PREFACTURADO | Aviso; guarda tras confirmar |
 | V-2.6 | Salida que deja el stock en negativo | Aviso; guarda tras confirmar; stock negativo |
 | V-2.7 | Salida de chapa por medida (1000 × 500 mm, 5 mm, hierro) | 19,69 kg (D-27) |
@@ -44,6 +44,12 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.13 | En la ficha de una chapa con último precio, pieza 1000 × 500 mm | Sale el coste (kg × último precio) y la venta (× 1,40) (D-28) |
 | V-2.14 | Botón Entrada y Salida en una fila del stock | Se abre la pantalla con ese artículo ya elegido (D-28) |
 | V-2.15 | Escribir 2.5 en una cantidad o precio | Se guarda 2,5, no 25 (D-29) |
+| V-2.16 | Salida: elegir 8024 | Precio por defecto = medio ponderado de 12 meses; debajo, «Última compra»; el cursor queda en la cantidad (D-30) |
+| V-2.17 | Entrada o salida de cantidad −2 | Se guarda y el stock cambia en sentido contrario (D-30) |
+| V-2.18 | Guardar una salida; después pulsar Volver con líneas sin guardar | Tras guardar la pantalla queda vacía; Volver avisa y la segunda vez descarta (D-30) |
+| V-2.19 | Trabajador en una salida | Solo salen los que tienen partes de trabajo y no están de baja (D-30) |
+| V-2.20 | En una salida, «Buscar en movimientos», buscar un Job y pulsar «Usar» en una fila | Vuelve a la salida con ese artículo elegido y las líneas anteriores siguen (D-30) |
+| V-2.21 | Ficha de 8110: pestaña Todos y filtro por una palabra de la extra | Salen entradas y salidas por fecha con su extra; el filtro deja solo las que la contienen (D-30) |
 | V-2.12 | Buscar movimientos > General: un nº de albarán, un nº de factura y un Job | Salen sus filas, sin error de umbral (necesita T-18). Al escribir parte de un concepto salen los artículos (D-26) |
 
 ## Fase 3 · Recuento

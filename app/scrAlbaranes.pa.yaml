@@ -405,6 +405,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
@@ -415,7 +416,7 @@ Screens:
                       Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy, Lower(Trim(txtAlbProveedor.Text)) in Lower(Value)),
                       Value
                   ),
-                  8
+                  100
               )
             TemplatePadding: =0
             TemplateSize: =32

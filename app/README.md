@@ -33,6 +33,8 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 |---|---|---|
 | `colArticulos` | `scrStock`, botón Recargar (al entrar, si está vacía) | Todos los artículos con las columnas de ARTICULOS ALMACEN que usa la app, más `Lugar`, `Grupo`, `Stock`, `Rho`, `Aviso` (0, 1 naranja, 2 rojo), `Valor`, `Oculto`, `PesoUnidad` y `Equivalencia`. La usan también `scrArticulo` y las pantallas de entrada y salida |
 | `colMateriales` | Igual | MATERIALES: `ID`, `Title`, `PesoEspecifico` |
+| `colTrabajadores` | `scrEntrada`, `scrSalida` y `scrMovimiento`, al entrar (una vez) | PRECIOS HORAS: `ID` y `NOMBRE` de los que tienen `PARTES TRABAJO` = True y `BAJA` = False (D-30) |
+| `colSalCompras` | `scrSalida`, al elegir artículo | Compras del artículo de los últimos 12 meses, para el precio medio (D-30) |
 | `colArtMovs` | `scrArticulo`, al entrar y tras «Recalcular» | Movimientos del artículo (filtro por `CODIGO.Value`, delegable). Sin orden en la consulta, porque ordenar en ENTRADAS ALMACEN supera el umbral de 5.000: `galArtMovs` ordena por fecha. Máximo 2.000 movimientos; si hay más, avisa |
 | `colBusMovs` | `scrBuscar`, botón Buscar | Movimientos del proveedor (con rango de fechas) o del Job. Máximo 2.000; si hay más, avisa |
 

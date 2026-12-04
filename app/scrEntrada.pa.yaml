@@ -4,21 +4,77 @@ Screens:
       Fill: =nfColorFondo
       OnVisible: |-
         =// Entrada de material: albarán o factura con varias líneas (CU-04). Solo administración.
+        // Trabajadores que se pueden elegir (D-30): PRECIOS HORAS con PARTES TRABAJO = True y BAJA = False. Solo se usa el nombre.
+        If(
+            IsEmpty(colTrabajadores),
+            ClearCollect(colTrabTodos, ShowColumns('PRECIOS HORAS', ID, NOMBRE, PARTES_x0020_TRABAJO, BAJA));
+            ClearCollect(colTrabajadores, ShowColumns(Filter(colTrabTodos, Lower(PARTES_x0020_TRABAJO.Value) = "true", Lower(BAJA.Value) <> "true"), ID, NOMBRE));
+            Clear(colTrabTodos)
+        );
         If(IsBlank(varEntDestino), Set(varEntDestino, "Almacén"));
         If(IsBlank(varEntNum), Set(varEntNum, 0));
         // Al volver de scrProveedorNuevo, la casilla muestra el proveedor creado y su descuento
         Reset(txtEntProveedor);
         Reset(txtEntDto);
-        // Si se entra desde el stock o la ficha de un artículo, llega en varEntArticuloIni
+        // El artículo puede llegar en varEntArticuloIni (botón Entrada del stock o de la ficha, o Usar de la búsqueda)
         If(
             !IsBlank(varEntArticuloIni),
             Set(varEntArticulo, varEntArticuloIni);
             Set(varEntArticuloIni, Blank());
             Reset(txtEntArticulo);
             Reset(txtEntPrecio);
-            Reset(txtEntCantidad)
+            Reset(txtEntCantidad);
+            SetFocus(txtEntCantidad)
         )
     Children:
+      - btnEntLimpiar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: |-
+              =// Oculto: deja la pantalla vacía (al guardar o al salir, D-30)
+              Clear(colEntLineas);
+              Set(varEntArticulo, Blank());
+              Set(varEntProveedor, Blank());
+              Set(varEntDtoProv, Blank());
+              Set(varEntTrabajador, Blank());
+              Set(varEntDestino, "Almacén");
+              Set(varEntConfirmar, false);
+              Set(varEntSalirAviso, false);
+              Reset(dteEntFecha);
+              Reset(txtEntProveedor);
+              Reset(txtEntAlbaran);
+              Reset(txtEntFactura);
+              Reset(txtEntArticulo);
+              Reset(txtEntCantidad);
+              Reset(txtEntPrecio);
+              Reset(txtEntDto);
+              Reset(txtEntMargen);
+              Reset(txtEntJob);
+              Reset(txtEntTrabajador);
+              Reset(txtEntExtra)
+            Text: ="Limpiar"
+            Visible: =false
+            Width: =10
+            X: =0
+            Y: =0
+      - btnEntBuscarMovs:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Buscar un artículo en los movimientos y volver con él (D-30). No borra la entrada.
+              Set(varBusDesde, "Entrada");
+              Navigate(scrBuscar)
+            PressedFill: =nfColorOscuro
+            Text: ="Buscar en movimientos"
+            Tooltip: ="Busca el artículo en los movimientos y pulsa «Usar» para traerlo a esta entrada"
+            Width: =220
+            X: =Parent.Width - 488
+            Y: =12
       - recEntBarra:
           Control: Rectangle@2.3.0
           Properties:
@@ -35,12 +91,15 @@ Screens:
             HoverFill: =ColorFade(nfColorOscuro, -15%)
             OnSelect: |-
               =If(
-                  IsEmpty(colEntLineas),
-                  Navigate(scrStock),
-                  Notify("Hay líneas sin guardar. Guárdalas o quítalas antes de salir.", NotificationType.Warning)
+                  !IsEmpty(colEntLineas) && !varEntSalirAviso,
+                  Set(varEntSalirAviso, true);
+                  Notify("Hay " & CountRows(colEntLineas) & " líneas sin guardar. Pulsa «¿Descartar?» para salir y borrarlas.", NotificationType.Warning),
+                  Set(varEntSalirAviso, false);
+                  Select(btnEntLimpiar);
+                  Navigate(scrStock)
               )
             PressedFill: =nfColorOscuro
-            Text: ="< Volver"
+            Text: =If(varEntSalirAviso, "¿Descartar?", "< Volver")
             Width: =120
             X: =24
             Y: =12
@@ -105,9 +164,7 @@ Screens:
                           CountRows(colEntLineas) & " líneas guardadas. El stock se actualiza en un minuto (pulsa Recargar en el stock).",
                           NotificationType.Success
                       );
-                      Clear(colEntLineas);
-                      Reset(txtEntAlbaran);
-                      Reset(txtEntFactura),
+                      Select(btnEntLimpiar),
                       Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error)
                   )
               )
@@ -255,6 +312,7 @@ Screens:
       - txtEntArticulo:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =1
             BorderColor: =If(IsBlank(varEntArticulo), nfColorAviso, nfColorOscuro)
             Default: =Coalesce(varEntArticulo.CONCEPTO, "")
             DelayOutput: =true
@@ -277,6 +335,7 @@ Screens:
       - txtEntCantidad:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =2
             BorderColor: =nfColorBorde
             Default: =""
             Height: =40
@@ -296,6 +355,7 @@ Screens:
       - txtEntPrecio:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =3
             BorderColor: =nfColorBorde
             Default: =If(IsBlank(varEntArticulo.UltimoPrecio), "", Text(varEntArticulo.UltimoPrecio, "#0.00##", "es-ES"))
             Height: =40
@@ -316,6 +376,7 @@ Screens:
       - txtEntDto:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =4
             BorderColor: =nfColorBorde
             Default: =If(IsBlank(varEntDtoProv), "", Text(varEntDtoProv, If(Mod(varEntDtoProv, 1) = 0, "#0", "#0.##"), "es-ES"))
             Height: =40
@@ -336,6 +397,7 @@ Screens:
       - txtEntMargen:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =5
             BorderColor: =nfColorBorde
             Default: =Text(nfMargen * 100)
             Height: =40
@@ -400,6 +462,7 @@ Screens:
       - txtEntJob:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =6
             BorderColor: =nfColorBorde
             Default: =""
             DelayOutput: =true
@@ -423,6 +486,7 @@ Screens:
       - txtEntTrabajador:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =7
             BorderColor: =nfColorBorde
             Default: =Coalesce(varEntTrabajador.Value, "")
             Height: =40
@@ -468,6 +532,7 @@ Screens:
       - txtEntExtra:
           Control: Classic/TextInput@2.3.2
           Properties:
+            TabIndex: =8
             BorderColor: =nfColorBorde
             Default: =""
             Height: =40
@@ -478,6 +543,7 @@ Screens:
       - btnEntAnadir:
           Control: Classic/Button@2.2.0
           Properties:
+            TabIndex: =9
             Color: =nfBlanco
             Fill: =nfColorOscuro
             FontWeight: =FontWeight.Semibold
@@ -496,8 +562,8 @@ Screens:
                   If(
                       IsBlank(varEntArticulo),
                       Notify("Elige el artículo de la lista", NotificationType.Error),
-                      IsBlank(cant) || cant <= 0,
-                      Notify("Escribe la cantidad", NotificationType.Error),
+                      IsBlank(cant) || cant = 0,
+                      Notify("Escribe la cantidad (puede ser negativa, por ejemplo una devolución)", NotificationType.Error),
                       IsBlank(precio) || precio < 0,
                       Notify("Escribe el precio", NotificationType.Error),
                       dto < 0 || dto >= 1,
@@ -534,7 +600,8 @@ Screens:
                           Reset(txtEntCantidad);
                           Reset(txtEntPrecio);
                           Reset(txtEntDto);
-                          Reset(txtEntExtra)
+                          Reset(txtEntExtra);
+                          SetFocus(txtEntArticulo)
                       )
                   )
               )
@@ -712,6 +779,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
@@ -723,7 +791,7 @@ Screens:
                       Filter(Choices('ENTRADAS ALMACEN'.PROVEEDOR), Id <> nfIdStockSynergy, Lower(Trim(txtEntProveedor.Text)) in Lower(Value)),
                       Value
                   ),
-                  8
+                  100
               )
             TemplatePadding: =0
             TemplateSize: =32
@@ -751,6 +819,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
@@ -766,7 +835,7 @@ Screens:
                       ),
                       CONCEPTO
                   ),
-                  8
+                  100
               )
             TemplatePadding: =0
             TemplateSize: =36
@@ -783,7 +852,9 @@ Screens:
                   OnSelect: |-
                     =Set(varEntArticulo, ThisItem);
                     Reset(txtEntArticulo);
-                    Reset(txtEntPrecio)
+                    Reset(txtEntPrecio);
+                    Reset(txtEntCantidad);
+                    SetFocus(txtEntCantidad)
                   PaddingLeft: =10
                   Size: =10
                   Text: =ThisItem.CODIGO & "  ·  " & ThisItem.CONCEPTO & "  (" & ThisItem.MEDIDA & ")"
@@ -793,13 +864,14 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
             Height: =Min(6, Max(1, CountRows(Self.AllItems))) * 32 + 2
             Items: |-
-              =// Trabajadores del lookup TRABAJADOR (PRECIOS HORAS): solo el nombre, nunca otras columnas
-              FirstN(Sort(Filter(Choices('ENTRADAS ALMACEN'.TRABAJADOR), Lower(Trim(txtEntTrabajador.Text)) in Lower(Value)), Value), 6)
+              =// Trabajadores con PARTES TRABAJO = True y BAJA = False (colTrabajadores, D-30). Solo el nombre
+              FirstN(Sort(Filter(colTrabajadores, Lower(Trim(txtEntTrabajador.Text)) in Lower(NOMBRE)), NOMBRE), 100)
             TemplatePadding: =0
             TemplateSize: =32
             Visible: =varEntDestino = "Job" && IsBlank(varEntTrabajador) && Len(Trim(txtEntTrabajador.Text)) >= 2
@@ -813,11 +885,11 @@ Screens:
                   Color: =nfColorTexto
                   Height: =Parent.TemplateHeight
                   OnSelect: |-
-                    =Set(varEntTrabajador, {Id: ThisItem.Id, Value: ThisItem.Value});
+                    =Set(varEntTrabajador, {Id: ThisItem.ID, Value: ThisItem.NOMBRE});
                     Reset(txtEntTrabajador)
                   PaddingLeft: =10
                   Size: =11
-                  Text: =ThisItem.Value
+                  Text: =ThisItem.NOMBRE
                   Width: =Parent.TemplateWidth
       - recEntConfirmarFondo:
           Control: Rectangle@2.3.0

@@ -18,10 +18,12 @@ Screens:
             Fill: =nfColorOscuro
             Height: =40
             HoverFill: =ColorFade(nfColorOscuro, -15%)
-            OnSelect: =Navigate(scrStock)
+            OnSelect: |-
+              =// Si se llegó desde una salida o una entrada (varBusDesde), se vuelve allí sin tocar lo que había (D-30)
+              With({d: varBusDesde}, Set(varBusDesde, Blank()); Switch(d, "Salida", Navigate(scrSalida), "Entrada", Navigate(scrEntrada), Navigate(scrStock)))
             PressedFill: =nfColorOscuro
-            Text: ="< Volver"
-            Width: =120
+            Text: =Switch(varBusDesde, "Salida", "< A la salida", "Entrada", "< A la entrada", "< Volver")
+            Width: =If(IsBlank(varBusDesde), 120, 150)
             X: =24
             Y: =12
       - lblBusTitulo:
@@ -277,6 +279,29 @@ Screens:
             Width: =140
             X: =Parent.Width - 164
             Y: =80
+      - txtBusFiltro:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =nfColorBorde
+            Default: =""
+            DelayOutput: =true
+            Height: =36
+            HintText: |-
+              ="Filtrar los resultados: extra descripción, albarán, factura, artículo, proveedor o Job"
+            Width: =560
+            X: =24
+            Y: =132
+      - lblBusFiltroNota:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            Height: =36
+            Size: =9
+            Text: |-
+              ="Filtra solo lo que ya ha salido en la búsqueda: no busca por la extra en toda la lista (SharePoint no lo permite con más de 5.000 filas)."
+            Width: =Parent.Width - 600 - 24
+            X: =600
+            Y: =132
       - lblBusCabFecha:
           Control: Label@2.5.1
           Properties:
@@ -287,7 +312,7 @@ Screens:
             Text: ="Fecha"
             Width: =84
             X: =galBusMovs.X + 12
-            Y: =132
+            Y: =176
       - lblBusCabArticulo:
           Control: Label@2.5.1
           Properties:
@@ -296,9 +321,9 @@ Screens:
             Height: =28
             Size: =10
             Text: ="Artículo"
-            Width: =galBusMovs.TemplateWidth - 820
+            Width: =galBusMovs.TemplateWidth - 850
             X: =galBusMovs.X + 100
-            Y: =132
+            Y: =176
       - lblBusCabOtro:
           Control: Label@2.5.1
           Properties:
@@ -306,10 +331,10 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: =If(varBusModo = "Job", "Proveedor · trabajador", "Albarán / factura · Job")
+            Text: =If(varBusModo = "Job", "Proveedor · trabajador · extra", "Albarán / factura · Job · extra")
             Width: =220
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 712
-            Y: =132
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 742
+            Y: =176
       - lblBusCabCantidad:
           Control: Label@2.5.1
           Properties:
@@ -320,8 +345,8 @@ Screens:
             Size: =10
             Text: =If(varBusModo = "Job", "Cantidad", "Entrada / salida")
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 484
-            Y: =132
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 514
+            Y: =176
       - lblBusCabNeto:
           Control: Label@2.5.1
           Properties:
@@ -332,8 +357,8 @@ Screens:
             Size: =10
             Text: ="Precio neto"
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 366
-            Y: =132
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 396
+            Y: =176
       - lblBusCabCoste:
           Control: Label@2.5.1
           Properties:
@@ -342,10 +367,10 @@ Screens:
             FontWeight: =FontWeight.Semibold
             Height: =28
             Size: =10
-            Text: ="Coste"
+            Text: ="Importe"
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 248
-            Y: =132
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 278
+            Y: =176
       - lblBusCabVenta:
           Control: Label@2.5.1
           Properties:
@@ -357,8 +382,8 @@ Screens:
             Text: ="Venta"
             Visible: =varBusModo = "Job"
             Width: =90
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 130
-            Y: =132
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 168
+            Y: =176
       - galBusMovs:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
@@ -366,27 +391,41 @@ Screens:
             BorderColor: =nfColorBorde
             BorderThickness: =1
             Fill: =nfBlanco
-            Height: =Parent.Height - 160 - 48
+            Height: =Parent.Height - 204 - 48
             Items: |-
-              =// Neto = PRECIO × (1 − DESCUENTO). Coste: por proveedor, de lo comprado (entrada); por Job, de lo que salió al Job.
-              // Venta = coste × (1 + MARGEN). Material de un Job: solo filas con salida, como App Taller (CANTIDADSALIDA > 0).
-              SortByColumns(
-                  AddColumns(
-                      If(varBusModo = "Job", Filter(colBusMovs, CANTIDADSALIDA > 0), colBusMovs),
-                      Neto, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)),
-                      Coste, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) *
-                          If(varBusModo = "Job", Coalesce(CANTIDADSALIDA, 0), Coalesce(CANTIDAD, 0)),
-                      Venta, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) * Coalesce(CANTIDADSALIDA, 0) * (1 + Coalesce(Campo1, 0)),
-                      Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
-                  ),
-                  "FECHA", SortOrder.Descending,
-                  "ID", SortOrder.Descending
+              =// Neto = PRECIO × (1 − DESCUENTO). Importe (D-30): por Job, de lo que salió al Job; si no, de la entrada o, si no hay, de la
+              // salida (las salidas desde stock solo tienen salida). Venta = importe de la salida × (1 + MARGEN).
+              // Material de un Job: solo filas con salida, como App Taller (CANTIDADSALIDA <> 0).
+              // txtBusFiltro filtra los resultados ya cargados por extra, albarán, factura, artículo, proveedor o Job.
+              With(
+                  {f: Lower(Trim(txtBusFiltro.Text))},
+                  SortByColumns(
+                      Filter(
+                          AddColumns(
+                              If(varBusModo = "Job", Filter(colBusMovs, Coalesce(CANTIDADSALIDA, 0) <> 0), colBusMovs),
+                              Neto, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)),
+                              Coste, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) *
+                                  If(
+                                      varBusModo = "Job", Coalesce(CANTIDADSALIDA, 0),
+                                      Coalesce(CANTIDAD, 0) <> 0, CANTIDAD,
+                                      Coalesce(CANTIDADSALIDA, 0)
+                                  ),
+                              Venta, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) * Coalesce(CANTIDADSALIDA, 0) * (1 + Coalesce(Campo1, 0)),
+                              Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
+                          ),
+                          IsBlank(f) ||
+                              f in Lower(EXTRADESCRIPCION) || f in Lower(ALBARAN) || f in Lower(N_x00ba_FACTURA) ||
+                              f in Lower(CODIGO.Value) || f in Lower(Concepto) || f in Lower(PROVEEDOR.Value) || f in Lower(PROYECTO.Value)
+                      ),
+                      "FECHA", SortOrder.Descending,
+                      "ID", SortOrder.Descending
+                  )
               )
             TemplatePadding: =0
-            TemplateSize: =44
+            TemplateSize: =56
             Width: =Parent.Width - 48
             X: =24
-            Y: =160
+            Y: =204
           Children:
             - lblBusFilaFecha:
                 Control: Label@2.5.1
@@ -405,7 +444,7 @@ Screens:
                   Size: =10
                   Text: =ThisItem.CODIGO.Value & Char(10) & ThisItem.Concepto
                   Tooltip: =Self.Text
-                  Width: =Parent.TemplateWidth - 820
+                  Width: =Parent.TemplateWidth - 850
                   X: =100
             - lblBusFilaOtro:
                 Control: Label@2.5.1
@@ -420,10 +459,10 @@ Screens:
                             Char(10) & If(IsBlank(ThisItem.PROYECTO.Value), "almacén", "Job " & ThisItem.PROYECTO.Value) &
                             If(varBusModo = "General", "  ·  " & ThisItem.PROVEEDOR.Value, ""),
                         ThisItem.PROVEEDOR.Value & Char(10) & Coalesce(ThisItem.TRABAJADOR.Value, "")
-                    )
+                    ) & If(IsBlank(ThisItem.EXTRADESCRIPCION), "", Char(10) & ThisItem.EXTRADESCRIPCION)
                   Tooltip: =Self.Text
                   Width: =220
-                  X: =Parent.TemplateWidth - 712
+                  X: =Parent.TemplateWidth - 742
             - lblBusFilaCantidad:
                 Control: Label@2.5.1
                 Properties:
@@ -438,7 +477,7 @@ Screens:
                         Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES")
                     )
                   Width: =110
-                  X: =Parent.TemplateWidth - 484
+                  X: =Parent.TemplateWidth - 514
             - lblBusFilaNeto:
                 Control: Label@2.5.1
                 Properties:
@@ -448,7 +487,7 @@ Screens:
                   Size: =10
                   Text: =Text(ThisItem.Neto, "#,##0.00## €", "es-ES")
                   Width: =110
-                  X: =Parent.TemplateWidth - 366
+                  X: =Parent.TemplateWidth - 396
             - lblBusFilaCoste:
                 Control: Label@2.5.1
                 Properties:
@@ -459,7 +498,7 @@ Screens:
                   Size: =11
                   Text: =Text(ThisItem.Coste, "#,##0.00 €", "es-ES")
                   Width: =110
-                  X: =Parent.TemplateWidth - 248
+                  X: =Parent.TemplateWidth - 278
             - lblBusFilaVenta:
                 Control: Label@2.5.1
                 Properties:
@@ -470,7 +509,36 @@ Screens:
                   Text: =Text(ThisItem.Venta, "#,##0.00 €", "es-ES")
                   Visible: =varBusModo = "Job"
                   Width: =90
-                  X: =Parent.TemplateWidth - 130
+                  X: =Parent.TemplateWidth - 168
+            - btnBusFilaUsar:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =nfColorOscuro
+                  Color: =nfBlanco
+                  Fill: =nfColorOscuro
+                  Height: =30
+                  HoverFill: =ColorFade(nfColorOscuro, -15%)
+                  OnSelect: |-
+                    =// Lleva el artículo de esta fila a la salida o la entrada de la que se vino (D-30)
+                    With(
+                        {a: LookUp(colArticulos, CODIGO = ThisItem.CODIGO.Value), d: varBusDesde},
+                        If(
+                            IsBlank(a),
+                            Notify("El artículo " & ThisItem.CODIGO.Value & " no está en la lista cargada: pulsa Recargar en el stock", NotificationType.Warning),
+                            Set(varBusDesde, Blank());
+                            If(d = "Salida", Set(varSalArticuloIni, a); Navigate(scrSalida), Set(varEntArticuloIni, a); Navigate(scrEntrada))
+                        )
+                    )
+                  PaddingLeft: =2
+                  PaddingRight: =2
+                  PressedFill: =nfColorOscuro
+                  Size: =10
+                  Text: ="Usar"
+                  Tooltip: ="Usar este artículo en la salida o la entrada"
+                  Visible: =!IsBlank(varBusDesde)
+                  Width: =44
+                  X: =Parent.TemplateWidth - 86
+                  Y: =13
             - icoBusMovEditar:
                 Control: Classic/Icon@2.5.0
                 Properties:
@@ -489,7 +557,7 @@ Screens:
                   Visible: =nfEsAdmin
                   Width: =32
                   X: =Parent.TemplateWidth - 38
-                  Y: =6
+                  Y: =12
             - recBusFilaSeparador:
                 Control: Rectangle@2.3.0
                 Properties:
@@ -531,6 +599,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
@@ -548,7 +617,7 @@ Screens:
                       ),
                       Value
                   ),
-                  8
+                  100
               )
             TemplatePadding: =0
             TemplateSize: =32
@@ -575,6 +644,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
+            ShowScrollbar: =true
             BorderColor: =nfColorOscuro
             BorderThickness: =1
             Fill: =nfBlanco
@@ -589,7 +659,7 @@ Screens:
                       ),
                       CONCEPTO
                   ),
-                  8
+                  100
               )
             TemplatePadding: =0
             TemplateSize: =36
@@ -604,8 +674,16 @@ Screens:
                   Color: =nfColorTexto
                   Height: =Parent.TemplateHeight
                   OnSelect: |-
-                    =Set(varArticulo, ThisItem);
-                    Navigate(scrArticulo)
+                    =If(
+                        IsBlank(varBusDesde),
+                        Set(varArticulo, ThisItem);
+                        Navigate(scrArticulo),
+                        With(
+                            {d: varBusDesde},
+                            Set(varBusDesde, Blank());
+                            If(d = "Salida", Set(varSalArticuloIni, ThisItem); Navigate(scrSalida), Set(varEntArticuloIni, ThisItem); Navigate(scrEntrada))
+                        )
+                    )
                   PaddingLeft: =10
                   Size: =10
                   Text: |-

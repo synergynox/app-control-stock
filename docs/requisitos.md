@@ -73,8 +73,8 @@ Solo administración.
 
 Solo administración.
 
-- Artículo, cantidad, Job, trabajador (de PRECIOS HORAS), fecha y extra descripción.
-- Se rellenan solos el proveedor `STOCK synergy` y el **último precio de compra** neto (D-13). El precio se puede corregir.
+- Artículo, cantidad (puede ser negativa, D-30), Job, trabajador (de PRECIOS HORAS, solo los que tienen partes de trabajo y no están de baja, D-30), fecha y extra descripción.
+- Se rellenan solos el proveedor `STOCK synergy` y el **precio medio ponderado de las compras de los últimos 12 meses** (D-30; si no hay compras en ese periodo, el último precio de compra neto, D-13). Debajo se ve el último precio de compra. El precio se puede corregir.
 - Material de uso de la empresa: Job `6969` (D-14).
 - Planchas y macizos: se puede escribir la **medida** y la app calcula los kg (D-4).
 
