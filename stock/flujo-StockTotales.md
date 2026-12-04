@@ -4,7 +4,7 @@ Guardan en ARTICULOS ALMACEN el stock y el último precio de cada artículo (`St
 
 | Flujo | Cuándo se ejecuta | Qué hace |
 |---|---|---|
-| `StockTotalesArticulo` | Lo llaman los otros dos, `StockRecalcular` y, más adelante, la regularización (T-13) | Recalcula **un** artículo y guarda su stock y último precio. Es el único que calcula |
+| `StockTotalesArticulo` | Lo llaman los otros dos, `StockRecalcular` (botón «Recalcular» de la ficha y «Regularizar» del recuento, D-33) | Recalcula **un** artículo y guarda su stock y último precio. Es el único que calcula |
 | `StockTotalesMovimiento` | Al crear o modificar una fila de ENTRADAS ALMACEN | Llama a `StockTotalesArticulo` con el código de esa fila |
 | `StockTotalesLote` | A mano | Llama a `StockTotalesArticulo` para todos los artículos de la lista de destino. Solo para las pruebas: en la lista real serían demasiadas ejecuciones |
 | `StockRecalcular` | Desde la app, con el botón «Recalcular» de la ficha del artículo | Llama a `StockTotalesArticulo` y devuelve el resultado a la app (sección 4) |
@@ -283,4 +283,4 @@ Cada recálculo de un artículo son unas 15 acciones. Con los movimientos de un 
 
 - Si se **borra** una fila de ENTRADAS ALMACEN, o se le cambia el CODIGO, el artículo afectado no se corrige hasta su siguiente movimiento, el botón «Recalcular» o el recálculo completo. SharePoint no dispara flujos al borrar, y al cambiar el código el desencadenador solo da el código nuevo. Por eso no se borran filas ni se cambian códigos: los errores se corrigen con una fila nueva (D-19).
 - Guardar el stock cambia el **Modificado** y crea una versión del artículo. Por eso se escribe solo cuando algo cambia.
-- Antes de regularizar un recuento hay que asegurarse de que el stock está al día (T-13).
+- Al regularizar un recuento, la app recalcula antes cada artículo contado con `StockRecalcular` (D-33).

@@ -15,7 +15,7 @@ Lista **única** de tareas pendientes de la App Control Stock. Los demás docume
 |---|---|
 | [A. Decisiones y datos de negocio](#a-decisiones-y-datos-de-negocio) | 4 |
 | [Fase 0 · Preparación](#fase-0--preparación) | 1 |
-| [Fase 3 · Recuento](#fase-3--recuento) | 1 |
+| [Fase 3 · Recuento](#fase-3--recuento) | 0 |
 | [Fase 5 · Automatización](#fase-5--automatización) | 2 |
 
 Las fases se describen en [plan-lanzamiento.md](plan-lanzamiento.md).
@@ -41,7 +41,6 @@ Las fases se describen en [plan-lanzamiento.md](plan-lanzamiento.md).
 
 | ID | Tarea | Responsable | Depende de | Bloquea | Estado |
 |---|---|---|---|---|---|
-| T-13 | La regularización tiene que usar un stock al día: comprobar que `FechaStock` es posterior a la última fila del artículo, o recalcular desde la app antes de regularizar | Desarrollo | | | ⬜ |
 
 ## Fase 5 · Automatización
 

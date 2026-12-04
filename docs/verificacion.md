@@ -60,4 +60,4 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 |---|---|---|
 | V-3.1 | PDF del lugar TORNO, solo stock ≠ 0 | Solo esos artículos, con columna Contado y equivalencias |
 | V-3.2 | Regularizar un artículo contado de menos y otro de más | Salida y entrada al Job 1111 con STOCK synergy; stock = contado |
-| V-3.3 | Regularizar justo después de una salida, sin esperar al flujo | La app avisa o recalcula antes (T-13) |
+| V-3.3 | Regularizar justo después de una salida, sin esperar al flujo | La app recalcula el artículo antes y la diferencia ya cuenta esa salida (D-33) |

@@ -1,6 +1,6 @@
 # App Control Stock (Power Apps)
 
-Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar`, `scrArticuloEdit`, `scrEntrada`, `scrSalida`, `scrAlbaranes`, `scrProveedorNuevo` y `scrMovimiento`.
+Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla ancha) para el navegador del PC (D-8). Solo controles clásicos. Las pantallas se construyen por fases ([plan-lanzamiento.md](../docs/plan-lanzamiento.md)). Hechas: fórmulas, `scrStock`, `scrArticulo`, `scrBuscar`, `scrArticuloEdit`, `scrEntrada`, `scrSalida`, `scrAlbaranes`, `scrProveedorNuevo`, `scrMovimiento` y `scrRecuento`.
 
 | Fichero | Qué es | Fase |
 |---|---|---|
@@ -14,13 +14,13 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 | `scrAlbaranes.pa.yaml` | Albaranes pendientes (CU-06, D-10), solo administración: proveedor y fecha desde (12 meses por defecto), albaranes sin factura agrupados en `colAlbMovs`, se marcan (`colAlbSel`), se corrige el precio si hace falta y se escribe el nº de factura una vez. Se entra con «Albaranes» de `scrStock` | 2 |
 | `scrProveedorNuevo.pa.yaml` | Alta de proveedor (D-24): CIF obligatorio (en `Title`), nombre y descuento por defecto (%), con los parecidos para no duplicar. Desde el «+» de `scrEntrada` y `scrAlbaranes`; vuelve con el proveedor elegido | 2 |
 | `scrMovimiento.pa.yaml` | Editar un movimiento guardado (D-25): todo menos el artículo, sin borrar. Desde el lápiz de `scrArticulo`, `scrBuscar` y `scrAlbaranes` (solo administración) | 2 |
-| `scrRecuento.pa.yaml` | PDF y regularización | 3 |
+| `scrRecuento.pa.yaml` | Recuento (CU-08, CU-09, D-33): filtro por lugar y grupo, «solo stock ≠ 0», PDF para contar (flujo `StockPDF`, todos), columna Contado y Regularizar (administración): recalcula los contados con `StockRecalcular`, enseña el resumen y crea las filas al Job 1111. Lo contado se guarda en `colRecContado`. Se entra con «Recuento e impresión» de `scrStock` | 3 |
 
 ## Montaje en Power Apps Studio
 
 1. **App nueva:** Crear > Aplicación de lienzo en blanco, formato **Tableta**. Nombre: `App Control Stock`.
 2. **Datos:** SharePoint > sitio CONTROLTRABAJOSTALLER > `ARTICULOS ALMACEN`, `ENTRADAS ALMACEN`, `PROYECTOS`, `PROVEEDORES`, `PRECIOS HORAS`, `MATERIALES` y `ADMIN ALMACEN`.
-   **Flujos:** panel Power Automate > Agregar flujo > `StockRecalcular` ([guía, sección 4](../stock/flujo-StockTotales.md)). Sin él, el botón «Recalcular» de `scrArticulo` sale en rojo.
+   **Flujos:** panel Power Automate > Agregar flujo > `StockRecalcular` y `StockPDF` ([pdf/flujo-StockPDF.md](../pdf/flujo-StockPDF.md)), además de ([guía, sección 4](../stock/flujo-StockTotales.md)). Sin él, el botón «Recalcular» de `scrArticulo` sale en rojo.
 3. **Configuración > General > Límite de filas de datos:** `2000`.
 4. **Fórmulas:** App > propiedad **Formulas**: pega `App.Formulas.es.fx` (Studio en español) o `App.Formulas.fx` (en inglés).
 5. **Pantallas:** copia cada `.pa.yaml` y pégalo en la vista de árbol (clic derecho sobre la lista de pantallas > **Pegar**). Pega todas antes de revisar errores, porque se llaman entre sí.

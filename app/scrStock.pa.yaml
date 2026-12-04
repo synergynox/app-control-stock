@@ -590,7 +590,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
           Properties:
-            Height: =recStoResumen.Height - 64 - 48
+            Height: =recStoResumen.Height - 64 - 96
             Items: |-
               =SortByColumns(
                   AddColumns(
@@ -647,6 +647,21 @@ Screens:
                   Height: =1
                   Width: =Parent.TemplateWidth
                   Y: =Parent.TemplateHeight - 1
+      - btnStoRecuento:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Navigate(scrRecuento)
+            PressedFill: =nfColorOscuro
+            Text: ="Recuento e impresión"
+            Tooltip: ="Listado en PDF para contar en el taller y regularización (CU-08, CU-09)"
+            Width: =276
+            X: =recStoResumen.X + 12
+            Y: =recStoResumen.Y + recStoResumen.Height - 92
       - lblStoResTotal:
           Control: Label@2.5.1
           Properties:

@@ -1,0 +1,611 @@
+Screens:
+  scrRecuento:
+    Properties:
+      Fill: =nfColorFondo
+      OnVisible: |-
+        =// Recuento (CU-08, CU-09). Todos sacan el PDF para contar; solo administración escribe lo contado y regulariza.
+        // Lo contado se guarda en colRecContado ({ID, Contado}) mientras no se regulariza.
+        If(IsBlank(varRecSoloStock), Set(varRecSoloStock, true));
+        Set(varRecJob, LookUp(PROYECTOS, Job_x0020_ = nfJobRegularizacion))
+    Children:
+      - recRecBarra:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =nfColor
+            Height: =64
+            Width: =Parent.Width
+      - btnRecVolver:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: =Navigate(scrStock)
+            PressedFill: =nfColorOscuro
+            Text: ="< Volver"
+            Width: =120
+            X: =24
+            Y: =12
+      - lblRecTitulo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =64
+            Size: =20
+            Text: ="Recuento del almacén"
+            Width: =400
+            X: =164
+      - btnRecPdf:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =nfBlanco
+            Color: =nfBlanco
+            DisplayMode: =If(varRecPdfCreando || CountRows(galRec.AllItems) = 0, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfColorOscuro
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// PDF para contar (CU-08, D-11, D-16): el flujo StockPDF convierte a PDF el HTML de lblRecHtml (pdf/flujo-StockPDF.md)
+              Set(varRecPdfCreando, true);
+              IfError(
+                  Set(
+                      varRecPdf,
+                      StockPDF.Run(
+                          "Recuento_" & Substitute(
+                              If(
+                                  IsBlank(cmbRecLugar.Selected.Value) || cmbRecLugar.Selected.Value = "Todos los lugares",
+                                  "TODOS",
+                                  cmbRecLugar.Selected.Value
+                              ),
+                              " ", "_"
+                          ),
+                          lblRecHtml.Text
+                      )
+                  );
+                  Launch(varRecPdf.enlace),
+                  Notify("No se ha podido crear el PDF: " & FirstError.Message, NotificationType.Error)
+              );
+              Set(varRecPdfCreando, false)
+            PressedFill: =nfColorOscuro
+            Text: =If(varRecPdfCreando, "Creando PDF…", "PDF para contar")
+            Tooltip: ="Listado con la columna Contado en blanco, para imprimir y contar en el taller"
+            Width: =220
+            X: =Parent.Width - 468
+            Y: =12
+      - btnRecRegularizar:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varRecRegularizando || IsEmpty(colRecContado), DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Regularizar (CU-09, D-2). Primero se recalcula con el flujo cada artículo contado (D-33): StockRecalcular suma
+              // todas sus filas y guarda el stock, así la diferencia se calcula con el stock al día aunque el flujo automático
+              // fuera con retraso. Después se enseña el resumen y se confirma en el panel.
+              If(
+                  IsBlank(varRecJob),
+                  Notify("No existe el Job " & nfJobRegularizacion & " en PROYECTOS", NotificationType.Error),
+                  IsBlank(dteRecFecha.SelectedDate),
+                  Notify("Elige la fecha del recuento", NotificationType.Error),
+                  Set(varRecRegularizando, true);
+                  Clear(colRecReg);
+                  ForAll(
+                      colRecContado As c,
+                      With(
+                          {a: LookUp(colArticulos, ID = c.ID)},
+                          With(
+                              {res: StockRecalcular.Run(a.CODIGO)},
+                              With(
+                                  {r: LookUp('ARTICULOS ALMACEN', ID = c.ID)},
+                                  Collect(
+                                      colRecReg,
+                                      {
+                                          ID: c.ID,
+                                          Codigo: a.CODIGO,
+                                          Concepto: a.CONCEPTO,
+                                          Medida: a.MEDIDA,
+                                          StockAhora: Coalesce(r.StockActual, 0),
+                                          Contado: c.Contado,
+                                          Dif: Round(c.Contado - Coalesce(r.StockActual, 0), 3),
+                                          Precio: Coalesce(r.UltimoPrecio, 0),
+                                          SinPrecio: IsBlank(r.UltimoPrecio),
+                                          Recalculado: res.resultado = "OK"
+                                      }
+                                  )
+                              )
+                          )
+                      )
+                  );
+                  Set(varRecRegularizando, false);
+                  Set(varRecConfirmar, true)
+              )
+            PressedFill: =nfColorClaro
+            Text: =If(varRecRegularizando, "Recalculando…", "Regularizar (" & CountRows(colRecContado) & ")")
+            Tooltip: ="Recalcula el stock de los artículos contados y prepara las salidas y entradas al Job 1111"
+            Visible: =nfEsAdmin
+            Width: =200
+            X: =Parent.Width - 224
+            Y: =12
+      - cmbRecLugar:
+          Control: Classic/ComboBox@2.4.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultSelectedItems: |-
+              =Table({Value: "Todos los lugares"})
+            DisplayFields: =["Value"]
+            Height: =40
+            InputTextPlaceholder: ="Lugar"
+            IsSearchable: =false
+            Items: |-
+              =Ungroup(
+                  Table(
+                      {t: Table({Value: "Todos los lugares"})},
+                      {t: Sort(Distinct(Filter(colArticulos, !Oculto), Lugar), Value)}
+                  ),
+                  t
+              )
+            SearchFields: =["Value"]
+            SelectMultiple: =false
+            Width: =220
+            X: =24
+            Y: =80
+      - cmbRecGrupo:
+          Control: Classic/ComboBox@2.4.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultSelectedItems: |-
+              =Table({Value: "Todos los grupos"})
+            DisplayFields: =["Value"]
+            Height: =40
+            InputTextPlaceholder: ="Grupo"
+            IsSearchable: =false
+            Items: |-
+              =Ungroup(
+                  Table(
+                      {t: Table({Value: "Todos los grupos"})},
+                      {t: Sort(Distinct(Filter(colArticulos, !Oculto), Grupo), Value)}
+                  ),
+                  t
+              )
+            SearchFields: =["Value"]
+            SelectMultiple: =false
+            Width: =220
+            X: =256
+            Y: =80
+      - btnRecSoloStock:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(varRecSoloStock, nfColorOscuro, nfColorBorde)
+            Color: =If(varRecSoloStock, nfBlanco, nfColorOscuro)
+            Fill: =If(varRecSoloStock, nfColorOscuro, nfBlanco)
+            Height: =40
+            HoverColor: =If(varRecSoloStock, nfBlanco, nfColorOscuro)
+            HoverFill: =If(varRecSoloStock, ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varRecSoloStock, !varRecSoloStock)
+            PressedFill: =nfColorClaro
+            Text: =If(varRecSoloStock, "✓ Solo stock ≠ 0", "Solo stock ≠ 0")
+            Tooltip: ="Solo los artículos con stock distinto de 0 (D-11)"
+            Width: =170
+            X: =488
+            Y: =80
+      - lblRecFecha:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Fecha del recuento"
+            Visible: =nfEsAdmin
+            Width: =130
+            X: =676
+            Y: =80
+      - dteRecFecha:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            BorderColor: =nfColorBorde
+            DefaultDate: =Today()
+            Height: =40
+            Visible: =nfEsAdmin
+            Width: =160
+            X: =812
+            Y: =80
+      - btnRecBorrarContado:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(IsEmpty(colRecContado), DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =Clear(colRecContado);
+              Reset(galRec)
+            PressedFill: =nfColorClaro
+            Text: ="Borrar lo contado"
+            Tooltip: ="Vacía la columna Contado (no toca nada guardado)"
+            Visible: =nfEsAdmin
+            Width: =170
+            X: =Parent.Width - 194
+            Y: =80
+      - lblRecCabCodigo:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Código"
+            Width: =110
+            X: =galRec.X + 12
+            Y: =132
+      - lblRecCabConcepto:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Concepto  ·  lugar / grupo"
+            Width: =galRec.TemplateWidth - 700
+            X: =galRec.X + 130
+            Y: =132
+      - lblRecCabStock:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Stock del sistema"
+            Width: =160
+            X: =galRec.X + galRec.TemplateWidth - 556
+            Y: =132
+      - lblRecCabContado:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Contado"
+            Visible: =nfEsAdmin
+            Width: =110
+            X: =galRec.X + galRec.TemplateWidth - 376
+            Y: =132
+      - lblRecCabDif:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =10
+            Text: ="Diferencia"
+            Visible: =nfEsAdmin
+            Width: =140
+            X: =galRec.X + galRec.TemplateWidth - 252
+            Y: =132
+      - galRec:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =Parent.Height - 160 - 52
+            Items: |-
+              =// Artículos del recuento (D-11): lugar, grupo y, si se marca, solo los de stock distinto de 0. Sin descatalogados.
+              // Ordenados por grupo y concepto, el mismo orden que el PDF.
+              SortByColumns(
+                  Filter(
+                      colArticulos,
+                      !Oculto,
+                      IsBlank(cmbRecLugar.Selected.Value) || cmbRecLugar.Selected.Value = "Todos los lugares" || Lugar = cmbRecLugar.Selected.Value,
+                      IsBlank(cmbRecGrupo.Selected.Value) || cmbRecGrupo.Selected.Value = "Todos los grupos" || Grupo = cmbRecGrupo.Selected.Value,
+                      !varRecSoloStock || Stock <> 0
+                  ),
+                  "Grupo", SortOrder.Ascending,
+                  "CONCEPTO", SortOrder.Ascending
+              )
+            TemplatePadding: =0
+            TemplateSize: =48
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =160
+          Children:
+            - lblRecFilaCodigo:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: =ThisItem.CODIGO
+                  Width: =110
+                  X: =12
+            - lblRecFilaConcepto:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =nfColorTexto
+                  Height: =Parent.TemplateHeight
+                  Size: =10
+                  Text: =ThisItem.CONCEPTO & Char(10) & ThisItem.Lugar & " / " & ThisItem.Grupo
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth - 700
+                  X: =130
+            - lblRecFilaStock:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =If(ThisItem.Stock < 0, nfColorError, nfColorTexto)
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: |-
+                    =Text(ThisItem.Stock, If(Mod(ThisItem.Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.MEDIDA &
+                    If(IsBlank(ThisItem.Equivalencia), "", Char(10) & ThisItem.Equivalencia)
+                  Width: =160
+                  X: =Parent.TemplateWidth - 556
+            - txtRecContado:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =If(IsBlank(LookUp(colRecContado, ID = ThisItem.ID)), nfColorBorde, nfColorOscuro)
+                  Default: |-
+                    =With(
+                        {c: LookUp(colRecContado, ID = ThisItem.ID).Contado},
+                        If(IsBlank(c), "", Text(c, If(Mod(c, 1) = 0, "#0", "#0.###"), "es-ES"))
+                    )
+                  Height: =34
+                  HintText: ="contado"
+                  OnChange: |-
+                    =// Lo contado (CU-09). Vacío = no contado. El punto vale como coma (D-29)
+                    With(
+                        {v: Value(Substitute(Self.Text, ".", ","), "es-ES")},
+                        RemoveIf(colRecContado, ID = ThisItem.ID);
+                        If(!IsBlank(Trim(Self.Text)) && !IsBlank(v), Collect(colRecContado, {ID: ThisItem.ID, Contado: v}))
+                    )
+                  Visible: =nfEsAdmin
+                  Width: =110
+                  X: =Parent.TemplateWidth - 376
+                  Y: =7
+            - lblRecFilaDif:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: |-
+                    =With(
+                        {c: LookUp(colRecContado, ID = ThisItem.ID).Contado},
+                        If(IsBlank(c), nfColorTextoSuave, c < ThisItem.Stock, nfColorError, c > ThisItem.Stock, nfColorAviso, nfColorOscuro)
+                    )
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Parent.TemplateHeight
+                  Size: =11
+                  Text: |-
+                    =With(
+                        {c: LookUp(colRecContado, ID = ThisItem.ID).Contado},
+                        If(
+                            IsBlank(c), "",
+                            c = ThisItem.Stock, "Cuadra",
+                            With({d: c - ThisItem.Stock}, If(d > 0, "+", "") & Text(d, If(Mod(d, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.MEDIDA)
+                        )
+                    )
+                  Visible: =nfEsAdmin
+                  Width: =140
+                  X: =Parent.TemplateWidth - 252
+            - recRecFilaSeparador:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =nfColorBorde
+                  Height: =1
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - 1
+      - lblRecTotal:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            Size: =12
+            Text: |-
+              =Text(CountRows(galRec.AllItems), "#,##0", "es-ES") & " artículos en el listado" &
+              If(
+                  nfEsAdmin,
+                  "  ·  " & CountRows(colRecContado) & " contados  ·  " &
+                  CountRows(Filter(colRecContado As c, c.Contado <> LookUp(colArticulos, ID = c.ID, Stock))) & " con diferencia",
+                  ""
+              )
+            Width: =700
+            X: =24
+            Y: =Parent.Height - 46
+      - lblRecNota:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Right
+            Color: =nfColorTextoSuave
+            Height: =40
+            Size: =10
+            Text: ="Antes de un recuento grande, conviene lanzar el recálculo completo (06-Recalcular-Stock.ps1). Al regularizar, la app recalcula los artículos contados."
+            Width: =Parent.Width - 748
+            X: =724
+            Y: =Parent.Height - 46
+      - lblRecHtml:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              =// Oculta: HTML del PDF para contar (CU-08, pdf/flujo-StockPDF.md). Tablas y CSS en <style>; el <thead> se repite en
+              // cada página. Los textos se escapan (&, <, >) para que un concepto con esos caracteres no rompa el HTML.
+              "<html><head><meta charset='utf-8'><style>" &
+              "body{font-family:Arial,sans-serif;font-size:10pt;color:#1F2A2A}" &
+              "h1{font-size:15pt;margin:0 0 4px 0}" &
+              ".cab td{border:none;padding:2px 12px 2px 0;font-size:10pt}" &
+              "table.l{border-collapse:collapse;width:100%;margin-top:10px}" &
+              "table.l th{border-bottom:2px solid #1D7373;text-align:left;padding:4px;font-size:9pt}" &
+              "table.l td{border-bottom:1px solid #D5DEDE;padding:5px 4px;vertical-align:top}" &
+              ".n{text-align:right;white-space:nowrap}.c{width:80px;border:1px solid #5B6B6B !important}" &
+              "</style></head><body>" &
+              "<h1>Recuento de almacén</h1>" &
+              "<table class='cab'><tr><td><b>Fecha:</b> " & Text(Coalesce(dteRecFecha.SelectedDate, Today()), "dd/mm/yyyy") & "</td>" &
+              "<td><b>Lugar:</b> " & Coalesce(cmbRecLugar.Selected.Value, "Todos los lugares") & "</td>" &
+              "<td><b>Grupo:</b> " & Coalesce(cmbRecGrupo.Selected.Value, "Todos los grupos") & "</td>" &
+              "<td>" & If(varRecSoloStock, "Solo stock distinto de 0", "Todos los artículos") & "</td>" &
+              "<td><b>Artículos:</b> " & CountRows(galRec.AllItems) & "</td></tr>" &
+              "<tr><td colspan='3'><b>Contado por:</b> ______________________________</td><td colspan='2'><b>Firma:</b> ____________________</td></tr></table>" &
+              "<table class='l'><thead><tr><th>Código</th><th>Concepto</th><th>Grupo</th><th class='n'>Stock</th><th class='n'>Equivalencia</th><th>Contado</th></tr></thead><tbody>" &
+              Concat(
+                  galRec.AllItems,
+                  "<tr><td>" & Substitute(Substitute(Substitute(CODIGO, "&", "&amp;"), "<", "&lt;"), ">", "&gt;") & "</td>" &
+                  "<td>" & Substitute(Substitute(Substitute(CONCEPTO, "&", "&amp;"), "<", "&lt;"), ">", "&gt;") & "</td>" &
+                  "<td>" & Substitute(Substitute(Substitute(Grupo, "&", "&amp;"), "<", "&lt;"), ">", "&gt;") & "</td>" &
+                  "<td class='n'>" & Text(Stock, If(Mod(Stock, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & MEDIDA & "</td>" &
+                  "<td class='n'>" & Equivalencia & "</td>" &
+                  "<td class='c'>&nbsp;</td></tr>"
+              ) &
+              "</tbody></table></body></html>"
+            Visible: =false
+            Width: =10
+            X: =0
+            Y: =0
+      - recRecConfirmarFondo:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =RGBA(0, 0, 0, 0.35)
+            Height: =Parent.Height
+            Visible: =varRecConfirmar
+            Width: =Parent.Width
+      - recRecConfirmar:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =nfColorOscuro
+            BorderThickness: =2
+            Fill: =nfBlanco
+            Height: =560
+            Visible: =varRecConfirmar
+            Width: =980
+            X: =(Parent.Width - 980) / 2
+            Y: =(Parent.Height - 560) / 2
+      - lblRecConfirmar:
+          Control: Label@2.5.1
+          Properties:
+            Color: =nfColorTexto
+            Height: =90
+            Size: =12
+            Text: |-
+              =With(
+                  {s: CountRows(Filter(colRecReg, Dif < 0)), e: CountRows(Filter(colRecReg, Dif > 0)), q: CountRows(Filter(colRecReg, Dif = 0))},
+                  "Regularización del " & Text(dteRecFecha.SelectedDate, "dd/mm/yyyy") & " (Job " & nfJobRegularizacion & ", proveedor STOCK synergy):" & Char(10) &
+                  s & " salidas (contado de menos) y " & e & " entradas (contado de más). " & q & " artículos cuadran y no se tocan." &
+                  If(CountRows(Filter(colRecReg, SinPrecio && Dif <> 0)) > 0, Char(10) & "Ojo: " & CountRows(Filter(colRecReg, SinPrecio && Dif <> 0)) & " sin último precio se regularizan a 0 €.", "")
+              )
+            Visible: =varRecConfirmar
+            Width: =940
+            X: =recRecConfirmar.X + 20
+            Y: =recRecConfirmar.Y + 12
+      - galRecReg:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+          Properties:
+            BorderColor: =nfColorBorde
+            BorderThickness: =1
+            Fill: =nfBlanco
+            Height: =380
+            Items: =SortByColumns(Filter(colRecReg, Dif <> 0), "Codigo", SortOrder.Ascending)
+            ShowScrollbar: =true
+            TemplatePadding: =0
+            TemplateSize: =36
+            Visible: =varRecConfirmar
+            Width: =940
+            X: =recRecConfirmar.X + 20
+            Y: =recRecConfirmar.Y + 104
+          Children:
+            - lblRecRegFila:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Dif < 0, nfColorError, nfColorAviso)
+                  Height: =Parent.TemplateHeight
+                  PaddingLeft: =10
+                  Size: =10
+                  Text: |-
+                    =ThisItem.Codigo & "  ·  " & ThisItem.Concepto & "  ·  sistema " &
+                    Text(ThisItem.StockAhora, If(Mod(ThisItem.StockAhora, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & "  ·  contado " &
+                    Text(ThisItem.Contado, If(Mod(ThisItem.Contado, 1) = 0, "#,##0", "#,##0.###"), "es-ES") & "  →  " &
+                    If(ThisItem.Dif < 0, "salida de ", "entrada de ") &
+                    Text(Abs(ThisItem.Dif), If(Mod(Abs(ThisItem.Dif), 1) = 0, "#,##0", "#,##0.###"), "es-ES") & " " & ThisItem.Medida &
+                    " a " & Text(ThisItem.Precio, "#,##0.00## €", "es-ES") & If(ThisItem.Recalculado, "", "  (no se pudo recalcular)")
+                  Tooltip: =Self.Text
+                  Width: =Parent.TemplateWidth
+      - btnRecConfirmarNo:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: =Set(varRecConfirmar, false)
+            PressedFill: =nfColorClaro
+            Text: ="Cancelar"
+            Visible: =varRecConfirmar
+            Width: =140
+            X: =recRecConfirmar.X + recRecConfirmar.Width - 400
+            Y: =recRecConfirmar.Y + recRecConfirmar.Height - 56
+      - btnRecConfirmarSi:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfBlanco
+            DisplayMode: =If(varRecGuardando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfColorOscuro
+            FontWeight: =FontWeight.Semibold
+            Height: =40
+            HoverFill: =ColorFade(nfColorOscuro, -15%)
+            OnSelect: |-
+              =// Una fila por artículo con diferencia (D-2, docs/modelo-datos.md): contado de menos → salida al Job 1111;
+              // contado de más → entrada con Job 1111. Proveedor STOCK synergy, último precio, sin descuento.
+              Set(varRecGuardando, true);
+              ForAll(
+                  Filter(colRecReg, Dif <> 0) As g,
+                  Patch(
+                      'ENTRADAS ALMACEN',
+                      Defaults('ENTRADAS ALMACEN'),
+                      {
+                          FECHA: dteRecFecha.SelectedDate,
+                          CODIGO: {Id: g.ID, Value: g.Codigo},
+                          CANTIDAD: If(g.Dif > 0, g.Dif, Blank()),
+                          CANTIDADSALIDA: If(g.Dif < 0, -g.Dif, Blank()),
+                          PRECIO: g.Precio,
+                          DESCUENTO: 0,
+                          Campo1: nfMargen,
+                          PROVEEDOR: {Id: nfIdStockSynergy, Value: "STOCK synergy"},
+                          PROYECTO: {Id: varRecJob.ID, Value: varRecJob.Job_x0020_},
+                          EXTRADESCRIPCION: "Regularización recuento " & Text(dteRecFecha.SelectedDate, "dd/mm/yyyy")
+                      }
+                  )
+              );
+              Set(varRecGuardando, false);
+              If(
+                  IsEmpty(Errors('ENTRADAS ALMACEN')),
+                  Notify(
+                      CountRows(Filter(colRecReg, Dif <> 0)) & " filas de regularización guardadas. El stock se actualiza en un minuto (pulsa Recargar en el stock).",
+                      NotificationType.Success
+                  );
+                  RemoveIf(colRecContado, ID in colRecReg.ID);
+                  Clear(colRecReg);
+                  Set(varRecConfirmar, false);
+                  Reset(galRec),
+                  Notify("No se ha podido guardar: " & First(Errors('ENTRADAS ALMACEN')).Message, NotificationType.Error)
+              )
+            PressedFill: =nfColorOscuro
+            Text: =If(varRecGuardando, "Guardando…", "Regularizar " & CountRows(Filter(colRecReg, Dif <> 0)) & " artículos")
+            Visible: =varRecConfirmar
+            Width: =240
+            X: =recRecConfirmar.X + recRecConfirmar.Width - 252
+            Y: =recRecConfirmar.Y + recRecConfirmar.Height - 56
