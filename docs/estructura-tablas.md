@@ -92,7 +92,7 @@ Hay además seis columnas que sobraron de una importación (`Tipo de archivo1`, 
 - Nombres internos que no coinciden: CANTIDAD ENTRADA → `CANTIDAD`, ENTRADA COSTE → `TOTAL_x0020_COSTE`, MARGEN → `Campo1`, JOB NUMBER → `PROYECTO`.
 - Los lookups `CODIGO`, `PROVEEDOR` y `TRABAJADOR` tienen el mismo nombre interno que el visible.
 - Esta lista la comparte App Taller (flujo `TallerTotalesMaterial`). No se cambian columnas existentes.
-- Indexadas: `CODIGO`, `PROVEEDOR` y `PROYECTO` (21/11/2026). `ALBARAN` y `N_x00ba_FACTURA`, para el buscador general (D-26), pendientes de crear a mano (T-18). Con más de 5.000 elementos, SharePoint no deja crear índices desde PnP: se crean a mano en Configuración de la lista > Columnas indizadas y se comprueban con `scripts/02-Indices.ps1`.
+- Indexadas: `CODIGO`, `PROVEEDOR` y `PROYECTO` (21/11/2026). `ALBARAN` y `N_x00ba_FACTURA`, para el buscador general (D-26), creados a mano el 04/12/2026. Con más de 5.000 elementos, SharePoint no deja crear índices desde PnP: se crean a mano en Configuración de la lista > Columnas indizadas y se comprueban con `scripts/02-Indices.ps1`.
 
 ---
 

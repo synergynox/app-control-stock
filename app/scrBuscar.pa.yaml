@@ -2,7 +2,10 @@ Screens:
   scrBuscar:
     Properties:
       Fill: =nfColorFondo
-      OnVisible: =If(IsBlank(varBusModo), Set(varBusModo, "General"))
+      OnVisible: |-
+        =If(IsBlank(varBusModo), Set(varBusModo, "General"));
+        // Al entrar en el modo General sin resultados, se cargan los últimos movimientos creados (D-31)
+        If(varBusModo = "General" && IsEmpty(colBusMovs), Select(btnBusRecientes))
     Children:
       - recBusBarra:
           Control: Rectangle@2.3.0
@@ -47,12 +50,38 @@ Screens:
             HoverFill: =If(varBusModo = "General", ColorFade(nfColorOscuro, -15%), nfColorClaro)
             OnSelect: |-
               =Set(varBusModo, "General");
-              Clear(colBusMovs)
+              Select(btnBusRecientes)
             PressedFill: =nfColorClaro
             Text: ="General"
             Tooltip: ="Un número de albarán, de factura o de Job, o un artículo por código o concepto"
             Width: =120
             X: =24
+            Y: =80
+      - btnBusRecientes:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Color: =nfColorOscuro
+            DisplayMode: =If(varBusBuscando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =nfBlanco
+            Height: =40
+            HoverColor: =nfColorOscuro
+            HoverFill: =nfColorClaro
+            OnSelect: |-
+              =// Últimos movimientos creados (D-31): los 2.000 de ID más alto, del más nuevo al más antiguo. Ordenar por ID es delegable
+              // y no supera el umbral de 5.000 (comprobado el 04/12/2026); ordenar por FECHA sí lo superaría.
+              Set(varBusBuscando, true);
+              IfError(
+                  ClearCollect(colBusMovs, SortByColumns('ENTRADAS ALMACEN', "ID", SortOrder.Descending)),
+                  Notify("No se han podido leer los últimos movimientos: " & FirstError.Message, NotificationType.Error)
+              );
+              Set(varBusRecientes, true);
+              Set(varBusBuscando, false)
+            PressedFill: =nfColorClaro
+            Text: ="Últimos movimientos"
+            Tooltip: ="Los 2.000 últimos movimientos creados, del más nuevo al más antiguo"
+            Visible: =varBusModo = "General"
+            Width: =180
+            X: =776
             Y: =80
       - txtBusGeneral:
           Control: Classic/TextInput@2.3.2
@@ -62,7 +91,9 @@ Screens:
             DelayOutput: =true
             Height: =40
             HintText: ="Nº de albarán, factura o Job, o artículo"
-            OnChange: =Clear(colBusMovs)
+            OnChange: |-
+              =// Al borrar el texto vuelven los últimos movimientos
+              If(IsBlank(Trim(Self.Text)), Select(btnBusRecientes), Clear(colBusMovs))
             Visible: =varBusModo = "General"
             Width: =360
             X: =404
@@ -76,8 +107,8 @@ Screens:
             Text: |-
               ="Albarán, factura y Job: el número exacto. Artículos: salen al escribir; clic para ver su ficha."
             Visible: =varBusModo = "General"
-            Width: =Parent.Width - 776 - 184
-            X: =776
+            Width: =Parent.Width - 968 - 184
+            X: =968
             Y: =80
       - btnBusModoProveedor:
           Control: Classic/Button@2.2.0
@@ -90,6 +121,7 @@ Screens:
             HoverFill: =If(varBusModo = "Proveedor", ColorFade(nfColorOscuro, -15%), nfColorClaro)
             OnSelect: |-
               =Set(varBusModo, "Proveedor");
+              Set(varBusRecientes, false);
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
             Text: ="Proveedor"
@@ -107,6 +139,7 @@ Screens:
             HoverFill: =If(varBusModo = "Job", ColorFade(nfColorOscuro, -15%), nfColorClaro)
             OnSelect: |-
               =Set(varBusModo, "Job");
+              Set(varBusRecientes, false);
               Clear(colBusMovs)
             PressedFill: =nfColorClaro
             Text: ="Job"
@@ -239,6 +272,7 @@ Screens:
               // Por proveedor, con rango de fechas: Astilleros tiene más de 3.000 filas y sin fechas pasaría del límite de 2.000.
               // Por Job, todas las filas del Job (6969 tiene unas 1.800 a 30/11/2026).
               Set(varBusBuscando, true);
+              Set(varBusRecientes, false);
               If(
                   varBusModo = "General",
                   // Búsqueda general (D-26): el texto exacto como albarán, como factura y como Job, cada una delegable por su índice
@@ -397,28 +431,34 @@ Screens:
               // salida (las salidas desde stock solo tienen salida). Venta = importe de la salida × (1 + MARGEN).
               // Material de un Job: solo filas con salida, como App Taller (CANTIDADSALIDA <> 0).
               // txtBusFiltro filtra los resultados ya cargados por extra, albarán, factura, artículo, proveedor o Job.
+              // Orden: últimos movimientos (D-31) por el último creado (ID); el resto, por fecha.
               With(
                   {f: Lower(Trim(txtBusFiltro.Text))},
-                  SortByColumns(
-                      Filter(
-                          AddColumns(
-                              If(varBusModo = "Job", Filter(colBusMovs, Coalesce(CANTIDADSALIDA, 0) <> 0), colBusMovs),
-                              Neto, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)),
-                              Coste, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) *
-                                  If(
-                                      varBusModo = "Job", Coalesce(CANTIDADSALIDA, 0),
-                                      Coalesce(CANTIDAD, 0) <> 0, CANTIDAD,
-                                      Coalesce(CANTIDADSALIDA, 0)
-                                  ),
-                              Venta, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) * Coalesce(CANTIDADSALIDA, 0) * (1 + Coalesce(Campo1, 0)),
-                              Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
-                          ),
-                          IsBlank(f) ||
-                              f in Lower(EXTRADESCRIPCION) || f in Lower(ALBARAN) || f in Lower(N_x00ba_FACTURA) ||
-                              f in Lower(CODIGO.Value) || f in Lower(Concepto) || f in Lower(PROVEEDOR.Value) || f in Lower(PROYECTO.Value)
-                      ),
-                      "FECHA", SortOrder.Descending,
-                      "ID", SortOrder.Descending
+                  With(
+                      {
+                          x: Filter(
+                              AddColumns(
+                                  If(varBusModo = "Job", Filter(colBusMovs, Coalesce(CANTIDADSALIDA, 0) <> 0), colBusMovs),
+                                  Neto, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)),
+                                  Coste, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) *
+                                      If(
+                                          varBusModo = "Job", Coalesce(CANTIDADSALIDA, 0),
+                                          Coalesce(CANTIDAD, 0) <> 0, CANTIDAD,
+                                          Coalesce(CANTIDADSALIDA, 0)
+                                      ),
+                                  Venta, Coalesce(PRECIO, 0) * (1 - Coalesce(DESCUENTO, 0)) * Coalesce(CANTIDADSALIDA, 0) * (1 + Coalesce(Campo1, 0)),
+                                  Concepto, LookUp(colArticulos As a, a.CODIGO = CODIGO.Value, a.CONCEPTO)
+                              ),
+                              IsBlank(f) ||
+                                  f in Lower(EXTRADESCRIPCION) || f in Lower(ALBARAN) || f in Lower(N_x00ba_FACTURA) ||
+                                  f in Lower(CODIGO.Value) || f in Lower(Concepto) || f in Lower(PROVEEDOR.Value) || f in Lower(PROYECTO.Value)
+                          )
+                      },
+                      If(
+                          varBusRecientes,
+                          SortByColumns(x, "ID", SortOrder.Descending),
+                          SortByColumns(x, "FECHA", SortOrder.Descending, "ID", SortOrder.Descending)
+                      )
                   )
               )
             TemplatePadding: =0
@@ -573,7 +613,8 @@ Screens:
             Height: =40
             Size: =12
             Text: |-
-              =Text(CountRows(galBusMovs.AllItems), "#,##0", "es-ES") & " filas  ·  Coste " &
+              =If(varBusRecientes, "Últimos movimientos creados  ·  ", "") &
+              Text(CountRows(galBusMovs.AllItems), "#,##0", "es-ES") & " filas  ·  Importe " &
               Text(Sum(galBusMovs.AllItems, Coste), "#,##0.00 €", "es-ES") &
               If(varBusModo = "Job", "  ·  Venta " & Text(Sum(galBusMovs.AllItems, Venta), "#,##0.00 €", "es-ES"), "")
             Width: =700
