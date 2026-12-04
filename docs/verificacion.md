@@ -51,6 +51,7 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | V-2.20 | En una salida, «Buscar en movimientos», buscar un Job y pulsar «Usar» en una fila | Vuelve a la salida con ese artículo elegido y las líneas anteriores siguen (D-30) |
 | V-2.21 | Ficha de 8110: pestaña Todos y filtro por una palabra de la extra | Salen entradas y salidas por fecha con su extra; el filtro deja solo las que la contienen (D-30) |
 | V-2.22 | Abrir «Buscar movimientos» | Salen los últimos movimientos creados, el más nuevo arriba (D-31); al filtrar por una palabra de la extra quedan solo los que la contienen |
+| V-2.23 | En «Buscar movimientos», botones Entrada y Salida de una fila, y clic en su artículo | Se abre la entrada o la salida con ese artículo elegido, o su ficha (D-32) |
 | V-2.12 | Buscar movimientos > General: un nº de albarán, un nº de factura y un Job | Salen sus filas, sin error de umbral. Al escribir parte de un concepto salen los artículos (D-26) |
 
 ## Fase 3 · Recuento

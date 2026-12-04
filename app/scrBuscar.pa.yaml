@@ -355,7 +355,7 @@ Screens:
             Height: =28
             Size: =10
             Text: ="Artículo"
-            Width: =galBusMovs.TemplateWidth - 850
+            Width: =galBusMovs.TemplateWidth - 914
             X: =galBusMovs.X + 100
             Y: =176
       - lblBusCabOtro:
@@ -367,7 +367,7 @@ Screens:
             Size: =10
             Text: =If(varBusModo = "Job", "Proveedor · trabajador · extra", "Albarán / factura · Job · extra")
             Width: =220
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 742
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 806
             Y: =176
       - lblBusCabCantidad:
           Control: Label@2.5.1
@@ -379,7 +379,7 @@ Screens:
             Size: =10
             Text: =If(varBusModo = "Job", "Cantidad", "Entrada / salida")
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 514
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 578
             Y: =176
       - lblBusCabNeto:
           Control: Label@2.5.1
@@ -391,7 +391,7 @@ Screens:
             Size: =10
             Text: ="Precio neto"
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 396
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 460
             Y: =176
       - lblBusCabCoste:
           Control: Label@2.5.1
@@ -403,7 +403,7 @@ Screens:
             Size: =10
             Text: ="Importe"
             Width: =110
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 278
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 342
             Y: =176
       - lblBusCabVenta:
           Control: Label@2.5.1
@@ -416,7 +416,7 @@ Screens:
             Text: ="Venta"
             Visible: =varBusModo = "Job"
             Width: =90
-            X: =galBusMovs.X + galBusMovs.TemplateWidth - 168
+            X: =galBusMovs.X + galBusMovs.TemplateWidth - 232
             Y: =176
       - galBusMovs:
           Control: Gallery@2.15.0
@@ -479,12 +479,23 @@ Screens:
             - lblBusFilaArticulo:
                 Control: Label@2.5.1
                 Properties:
-                  Color: =nfColorTexto
+                  OnSelect: |-
+                    =// Abre la ficha del artículo de esta fila (D-32)
+                    With(
+                        {a: LookUp(colArticulos, CODIGO = ThisItem.CODIGO.Value)},
+                        If(
+                            IsBlank(a),
+                            Notify("El artículo " & ThisItem.CODIGO.Value & " no está en la lista cargada: pulsa Recargar en el stock", NotificationType.Warning),
+                            Set(varArticulo, a);
+                            Navigate(scrArticulo)
+                        )
+                    )
+                  Color: =nfColorOscuro
                   Height: =Parent.TemplateHeight
                   Size: =10
                   Text: =ThisItem.CODIGO.Value & Char(10) & ThisItem.Concepto
-                  Tooltip: =Self.Text
-                  Width: =Parent.TemplateWidth - 850
+                  Tooltip: =Self.Text & Char(10) & "Clic para ver la ficha del artículo"
+                  Width: =Parent.TemplateWidth - 914
                   X: =100
             - lblBusFilaOtro:
                 Control: Label@2.5.1
@@ -502,7 +513,7 @@ Screens:
                     ) & If(IsBlank(ThisItem.EXTRADESCRIPCION), "", Char(10) & ThisItem.EXTRADESCRIPCION)
                   Tooltip: =Self.Text
                   Width: =220
-                  X: =Parent.TemplateWidth - 742
+                  X: =Parent.TemplateWidth - 806
             - lblBusFilaCantidad:
                 Control: Label@2.5.1
                 Properties:
@@ -517,7 +528,7 @@ Screens:
                         Text(Coalesce(ThisItem.CANTIDADSALIDA, 0), If(Mod(Coalesce(ThisItem.CANTIDADSALIDA, 0), 1) = 0, "#,##0", "#,##0.###"), "es-ES")
                     )
                   Width: =110
-                  X: =Parent.TemplateWidth - 514
+                  X: =Parent.TemplateWidth - 578
             - lblBusFilaNeto:
                 Control: Label@2.5.1
                 Properties:
@@ -527,7 +538,7 @@ Screens:
                   Size: =10
                   Text: =Text(ThisItem.Neto, "#,##0.00## €", "es-ES")
                   Width: =110
-                  X: =Parent.TemplateWidth - 396
+                  X: =Parent.TemplateWidth - 460
             - lblBusFilaCoste:
                 Control: Label@2.5.1
                 Properties:
@@ -538,7 +549,7 @@ Screens:
                   Size: =11
                   Text: =Text(ThisItem.Coste, "#,##0.00 €", "es-ES")
                   Width: =110
-                  X: =Parent.TemplateWidth - 278
+                  X: =Parent.TemplateWidth - 342
             - lblBusFilaVenta:
                 Control: Label@2.5.1
                 Properties:
@@ -549,7 +560,67 @@ Screens:
                   Text: =Text(ThisItem.Venta, "#,##0.00 €", "es-ES")
                   Visible: =varBusModo = "Job"
                   Width: =90
+                  X: =Parent.TemplateWidth - 232
+            - btnBusFilaEntrada:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =nfColorOscuro
+                  Color: =nfColorOscuro
+                  Fill: =nfBlanco
+                  Height: =30
+                  HoverColor: =nfColorOscuro
+                  HoverFill: =nfColorClaro
+                  OnSelect: |-
+                    =// Entrada de este artículo (D-32)
+                    With(
+                        {a: LookUp(colArticulos, CODIGO = ThisItem.CODIGO.Value)},
+                        If(
+                            IsBlank(a),
+                            Notify("El artículo " & ThisItem.CODIGO.Value & " no está en la lista cargada: pulsa Recargar en el stock", NotificationType.Warning),
+                            Set(varEntArticuloIni, a);
+                            Navigate(scrEntrada)
+                        )
+                    )
+                  PaddingLeft: =2
+                  PaddingRight: =2
+                  PressedFill: =nfColorClaro
+                  Size: =10
+                  Text: ="Entrada"
+                  Tooltip: ="Entrada de este artículo"
+                  Visible: =nfEsAdmin && IsBlank(varBusDesde)
+                  Width: =60
                   X: =Parent.TemplateWidth - 168
+                  Y: =13
+            - btnBusFilaSalida:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =nfColorOscuro
+                  Color: =nfColorOscuro
+                  Fill: =nfBlanco
+                  Height: =30
+                  HoverColor: =nfColorOscuro
+                  HoverFill: =nfColorClaro
+                  OnSelect: |-
+                    =// Salida de este artículo (D-32)
+                    With(
+                        {a: LookUp(colArticulos, CODIGO = ThisItem.CODIGO.Value)},
+                        If(
+                            IsBlank(a),
+                            Notify("El artículo " & ThisItem.CODIGO.Value & " no está en la lista cargada: pulsa Recargar en el stock", NotificationType.Warning),
+                            Set(varSalArticuloIni, a);
+                            Navigate(scrSalida)
+                        )
+                    )
+                  PaddingLeft: =2
+                  PaddingRight: =2
+                  PressedFill: =nfColorClaro
+                  Size: =10
+                  Text: ="Salida"
+                  Tooltip: ="Salida de este artículo a un Job"
+                  Visible: =nfEsAdmin && IsBlank(varBusDesde)
+                  Width: =60
+                  X: =Parent.TemplateWidth - 104
+                  Y: =13
             - btnBusFilaUsar:
                 Control: Classic/Button@2.2.0
                 Properties:
@@ -576,8 +647,8 @@ Screens:
                   Text: ="Usar"
                   Tooltip: ="Usar este artículo en la salida o la entrada"
                   Visible: =!IsBlank(varBusDesde)
-                  Width: =44
-                  X: =Parent.TemplateWidth - 86
+                  Width: =76
+                  X: =Parent.TemplateWidth - 120
                   Y: =13
             - icoBusMovEditar:
                 Control: Classic/Icon@2.5.0
