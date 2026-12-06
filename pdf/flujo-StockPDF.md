@@ -34,10 +34,12 @@ En el OneDrive de workshop, crea la carpeta `Recuentos PDF` y, dentro, la subcar
    - Contenido del archivo: **rayo** > **Contenido del archivo** de `Convertir a PDF`
 6. **OneDrive for Business > Eliminar archivo**. Renómbralo `Borrar HTML temporal`.
    - Archivo: **rayo** > **Id** de `Crear HTML temporal`
-7. **OneDrive for Business > Crear vínculo para compartir**. Renómbralo `Enlace al PDF`.
-   - Archivo: **rayo** > **Id** de `Guardar PDF`
+7. **OneDrive for Business > Crear vínculo para compartir por ruta de acceso**. Renómbralo `Enlace al PDF`.
+   - Ruta de acceso del archivo: **rayo** > **Ruta de acceso** de `Guardar PDF`
    - Tipo de vínculo: `Ver`
    - Ámbito del vínculo: `Organización` (así lo abre cualquiera de la empresa con su cuenta)
+
+   > Hay dos acciones casi iguales: **Crear vínculo para compartir** (pide el **Id**) y **… por ruta de acceso** (pide la **ruta**). Si a la de ruta se le pasa el Id (`b!…`), falla con «File or folder not found» (NotFound), aunque el PDF ya se haya guardado.
 8. **Responder a una aplicación o flujo de Power Apps**. Añade una salida de tipo **Texto**:
    - Nombre: `enlace`
    - Valor: **rayo** > **Web URL** de `Enlace al PDF`
