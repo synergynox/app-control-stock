@@ -5,7 +5,6 @@ Screens:
       OnVisible: |-
         =// Recuento (CU-08, CU-09). Todos sacan el PDF para contar; solo administración escribe lo contado y regulariza.
         // Lo contado se guarda en colRecContado ({ID, Contado}) mientras no se regulariza.
-        If(IsBlank(varRecSoloStock), Set(varRecSoloStock, true));
         Set(varRecJob, LookUp(PROYECTOS, Job_x0020_ = nfJobRegularizacion))
     Children:
       - recRecBarra:
@@ -179,19 +178,21 @@ Screens:
             Width: =220
             X: =256
             Y: =80
-      - btnRecSoloStock:
-          Control: Classic/Button@2.2.0
+      - cmbRecStock:
+          Control: Classic/ComboBox@2.4.0
           Properties:
-            BorderColor: =If(Coalesce(varRecSoloStock, true), nfColorOscuro, nfColorBorde)
-            Color: =If(Coalesce(varRecSoloStock, true), nfBlanco, nfColorOscuro)
-            Fill: =If(Coalesce(varRecSoloStock, true), nfColorOscuro, nfBlanco)
+            BorderColor: =nfColorBorde
+            DefaultSelectedItems: |-
+              =Table({Value: "Stock ≠ 0"})
+            DisplayFields: =["Value"]
             Height: =40
-            HoverColor: =If(Coalesce(varRecSoloStock, true), nfBlanco, nfColorOscuro)
-            HoverFill: =If(Coalesce(varRecSoloStock, true), ColorFade(nfColorOscuro, -15%), nfColorClaro)
-            OnSelect: =Set(varRecSoloStock, !Coalesce(varRecSoloStock, true))
-            PressedFill: =nfColorClaro
-            Text: =If(Coalesce(varRecSoloStock, true), "✓ Solo stock ≠ 0", "Solo stock ≠ 0")
-            Tooltip: ="Solo los artículos con stock distinto de 0 (D-11)"
+            InputTextPlaceholder: ="Stock"
+            IsSearchable: =false
+            Items: =["Stock ≠ 0", "Solo stock 0", "Todos"]
+            SearchFields: =["Value"]
+            SelectMultiple: =false
+            Tooltip: |-
+              ="Stock ≠ 0: los que hay que contar (por defecto). Solo stock 0: para revisar los que el sistema da a cero (D-11)"
             Width: =170
             X: =488
             Y: =80
@@ -305,7 +306,7 @@ Screens:
             Fill: =nfBlanco
             Height: =Parent.Height - 160 - 52
             Items: |-
-              =// Artículos del recuento (D-11): lugar, grupo y, si se marca, solo los de stock distinto de 0. Sin descatalogados.
+              =// Artículos del recuento (D-11): lugar, grupo y stock (≠ 0 por defecto, solo 0 o todos). Sin descatalogados.
               // Ordenados por grupo y concepto, el mismo orden que el PDF.
               SortByColumns(
                   Filter(
@@ -313,7 +314,12 @@ Screens:
                       !Oculto,
                       IsBlank(cmbRecLugar.Selected.Value) || cmbRecLugar.Selected.Value = "Todos los lugares" || Lugar = cmbRecLugar.Selected.Value,
                       IsBlank(cmbRecGrupo.Selected.Value) || cmbRecGrupo.Selected.Value = "Todos los grupos" || Grupo = cmbRecGrupo.Selected.Value,
-                      !Coalesce(varRecSoloStock, true) || Stock <> 0
+                      Switch(
+                          Coalesce(cmbRecStock.Selected.Value, "Stock ≠ 0"),
+                          "Todos", true,
+                          "Solo stock 0", Stock = 0,
+                          Stock <> 0
+                      )
                   ),
                   "Grupo", SortOrder.Ascending,
                   "CONCEPTO", SortOrder.Ascending
@@ -457,7 +463,7 @@ Screens:
               "<table class='cab'><tr><td><b>Fecha:</b> " & Text(Coalesce(dteRecFecha.SelectedDate, Today()), "dd/mm/yyyy") & "</td>" &
               "<td><b>Lugar:</b> " & Coalesce(cmbRecLugar.Selected.Value, "Todos los lugares") & "</td>" &
               "<td><b>Grupo:</b> " & Coalesce(cmbRecGrupo.Selected.Value, "Todos los grupos") & "</td>" &
-              "<td>" & If(Coalesce(varRecSoloStock, true), "Solo stock distinto de 0", "Todos los artículos") & "</td>" &
+              "<td>" & Switch(Coalesce(cmbRecStock.Selected.Value, "Stock ≠ 0"), "Todos", "Todos los artículos", "Solo stock 0", "Solo stock 0", "Solo stock distinto de 0") & "</td>" &
               "<td><b>Artículos:</b> " & CountRows(galRec.AllItems) & "</td></tr>" &
               "<tr><td colspan='3'><b>Contado por:</b> ______________________________</td><td colspan='2'><b>Firma:</b> ____________________</td></tr></table>" &
               "<table class='l'><thead><tr><th>Código</th><th>Concepto</th><th>Grupo</th><th class='n'>Stock</th><th class='n'>Equivalencia</th><th>Contado</th></tr></thead><tbody>" &

@@ -14,7 +14,7 @@ Código de la app de lienzo **App Control Stock**. Formato tableta (pantalla anc
 | `scrAlbaranes.pa.yaml` | Albaranes pendientes (CU-06, D-10), solo administración: proveedor y fecha desde (12 meses por defecto), albaranes sin factura agrupados en `colAlbMovs`, se marcan (`colAlbSel`), se corrige el precio si hace falta y se escribe el nº de factura una vez. Se entra con «Albaranes» de `scrStock` | 2 |
 | `scrProveedorNuevo.pa.yaml` | Alta de proveedor (D-24): CIF obligatorio (en `Title`), nombre y descuento por defecto (%), con los parecidos para no duplicar. Desde el «+» de `scrEntrada` y `scrAlbaranes`; vuelve con el proveedor elegido | 2 |
 | `scrMovimiento.pa.yaml` | Editar un movimiento guardado (D-25): todo menos el artículo, sin borrar. Desde el lápiz de `scrArticulo`, `scrBuscar` y `scrAlbaranes` (solo administración) | 2 |
-| `scrRecuento.pa.yaml` | Recuento (CU-08, CU-09, D-33): filtro por lugar y grupo, «solo stock ≠ 0», PDF para contar (flujo `StockPDF`, todos), columna Contado y Regularizar (administración): recalcula los contados con `StockRecalcular`, enseña el resumen y crea las filas al Job 1111. Lo contado se guarda en `colRecContado`. Se entra con «Recuento e impresión» de `scrStock` | 3 |
+| `scrRecuento.pa.yaml` | Recuento (CU-08, CU-09, D-33): filtro por lugar, grupo y stock (≠ 0, solo 0 o todos), PDF para contar (flujo `StockPDF`, todos), columna Contado y Regularizar (administración): recalcula los contados con `StockRecalcular`, enseña el resumen y crea las filas al Job 1111. Lo contado se guarda en `colRecContado`. Se entra con «Recuento e impresión» de `scrStock` | 3 |
 
 ## Montaje en Power Apps Studio
 

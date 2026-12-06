@@ -102,7 +102,7 @@ Todos los perfiles.
 
 Todos los perfiles.
 
-- Filtros: **lugar**, **grupo** y «solo stock ≠ 0» (D-11).
+- Filtros: **lugar**, **grupo** y **stock**: «Stock ≠ 0» (por defecto), «Solo stock 0» o «Todos» (D-11).
 - Columnas: código, concepto, medida, stock del sistema, equivalencia en medida (planchas y macizos) y una columna **Contado** en blanco.
 - Encabezado con fecha, filtros y hueco para la firma de quien cuenta.
 - Se genera como PDF imprimible con la conversión de OneDrive, que es estándar ([pdf/](../pdf/flujo-StockPDF.md)).
