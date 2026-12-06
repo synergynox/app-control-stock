@@ -59,7 +59,7 @@ y abre el enlace que devuelve con `Launch`.
 
 ## Qué contiene el PDF
 
-- Encabezado: «Recuento de almacén», fecha, filtros (lugar, grupo y stock: ≠ 0, solo 0 o todos) y número de artículos, con huecos para «Contado por» y «Firma».
+- Encabezado: «Recuento de almacén», fecha, filtros (lugar, grupo, solo stock ≠ 0) y número de artículos, con huecos para «Contado por» y «Firma».
 - Tabla: código, concepto, medida, stock del sistema, equivalencia en m² o metros (chapas y macizos, D-4) y la columna **Contado** en blanco. La cabecera de la tabla se repite en cada página.
 
 ## Limitaciones de la conversión con OneDrive

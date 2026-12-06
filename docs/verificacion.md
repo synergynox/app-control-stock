@@ -59,6 +59,5 @@ Pruebas por fase. Si cambia una regla, actualiza sus pruebas. Las pruebas de esc
 | ID | Prueba | Resultado esperado |
 |---|---|---|
 | V-3.1 | PDF del lugar TORNO, solo stock ≠ 0 | Solo esos artículos, con columna Contado y equivalencias |
-| V-3.1b | Desplegable de stock en «Solo stock 0» y luego en «Todos» | Primero solo los artículos con stock 0; luego todos. El encabezado del PDF dice el filtro elegido |
 | V-3.2 | Regularizar un artículo contado de menos y otro de más | Salida y entrada al Job 1111 con STOCK synergy; stock = contado |
 | V-3.3 | Regularizar justo después de una salida, sin esperar al flujo | La app recalcula el artículo antes y la diferencia ya cuenta esa salida (D-33) |
