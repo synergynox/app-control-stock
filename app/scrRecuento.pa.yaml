@@ -182,15 +182,15 @@ Screens:
       - btnRecSoloStock:
           Control: Classic/Button@2.2.0
           Properties:
-            BorderColor: =If(varRecSoloStock, nfColorOscuro, nfColorBorde)
-            Color: =If(varRecSoloStock, nfBlanco, nfColorOscuro)
-            Fill: =If(varRecSoloStock, nfColorOscuro, nfBlanco)
+            BorderColor: =If(Coalesce(varRecSoloStock, true), nfColorOscuro, nfColorBorde)
+            Color: =If(Coalesce(varRecSoloStock, true), nfBlanco, nfColorOscuro)
+            Fill: =If(Coalesce(varRecSoloStock, true), nfColorOscuro, nfBlanco)
             Height: =40
-            HoverColor: =If(varRecSoloStock, nfBlanco, nfColorOscuro)
-            HoverFill: =If(varRecSoloStock, ColorFade(nfColorOscuro, -15%), nfColorClaro)
-            OnSelect: =Set(varRecSoloStock, !varRecSoloStock)
+            HoverColor: =If(Coalesce(varRecSoloStock, true), nfBlanco, nfColorOscuro)
+            HoverFill: =If(Coalesce(varRecSoloStock, true), ColorFade(nfColorOscuro, -15%), nfColorClaro)
+            OnSelect: =Set(varRecSoloStock, !Coalesce(varRecSoloStock, true))
             PressedFill: =nfColorClaro
-            Text: =If(varRecSoloStock, "✓ Solo stock ≠ 0", "Solo stock ≠ 0")
+            Text: =If(Coalesce(varRecSoloStock, true), "✓ Solo stock ≠ 0", "Solo stock ≠ 0")
             Tooltip: ="Solo los artículos con stock distinto de 0 (D-11)"
             Width: =170
             X: =488
@@ -313,7 +313,7 @@ Screens:
                       !Oculto,
                       IsBlank(cmbRecLugar.Selected.Value) || cmbRecLugar.Selected.Value = "Todos los lugares" || Lugar = cmbRecLugar.Selected.Value,
                       IsBlank(cmbRecGrupo.Selected.Value) || cmbRecGrupo.Selected.Value = "Todos los grupos" || Grupo = cmbRecGrupo.Selected.Value,
-                      !varRecSoloStock || Stock <> 0
+                      !Coalesce(varRecSoloStock, true) || Stock <> 0
                   ),
                   "Grupo", SortOrder.Ascending,
                   "CONCEPTO", SortOrder.Ascending
@@ -457,7 +457,7 @@ Screens:
               "<table class='cab'><tr><td><b>Fecha:</b> " & Text(Coalesce(dteRecFecha.SelectedDate, Today()), "dd/mm/yyyy") & "</td>" &
               "<td><b>Lugar:</b> " & Coalesce(cmbRecLugar.Selected.Value, "Todos los lugares") & "</td>" &
               "<td><b>Grupo:</b> " & Coalesce(cmbRecGrupo.Selected.Value, "Todos los grupos") & "</td>" &
-              "<td>" & If(varRecSoloStock, "Solo stock distinto de 0", "Todos los artículos") & "</td>" &
+              "<td>" & If(Coalesce(varRecSoloStock, true), "Solo stock distinto de 0", "Todos los artículos") & "</td>" &
               "<td><b>Artículos:</b> " & CountRows(galRec.AllItems) & "</td></tr>" &
               "<tr><td colspan='3'><b>Contado por:</b> ______________________________</td><td colspan='2'><b>Firma:</b> ____________________</td></tr></table>" &
               "<table class='l'><thead><tr><th>Código</th><th>Concepto</th><th>Grupo</th><th class='n'>Stock</th><th class='n'>Equivalencia</th><th>Contado</th></tr></thead><tbody>" &
